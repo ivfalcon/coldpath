@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.coldpath/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.DS_Store

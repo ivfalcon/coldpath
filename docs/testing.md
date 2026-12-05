@@ -1,0 +1,25 @@
+# Testing Standards (Vitest)
+
+Rules for writing high-signal, maintainable tests in `coldpath`.
+
+## Process
+
+- Build modules **test-first (`red-green-refactor`)**: write a failing test for a realistic scenario at the module's public **interface**, make it pass with minimal clean code, then refactor for depth and clarity.
+- Co-locate test files next to their module (`instrument.ts` → `instrument.test.ts`).
+- **The interface is the test surface**: exercise modules through the same seam callers use. When a test wants to reach past the interface into private helpers or internal state, reshape the module's interface instead.
+
+## Test Design Rules
+
+- **Real scenarios matching the name**: a test's `describe` block, title (`should …`), and setup must agree on one realistic situation the module actually handles, using realistic, distinguishable values (avoid reusing `'123'` or `'foo'` across unrelated meanings). A real bug in the unit must make the test fail.
+- **Assert observable outcomes**: verify returned AST code/maps, recorded probe bitsets, persisted query results, or HTTP responses rather than internal helper calls or type-enforced property counts. For AST instrumentation, execute the transformed code in tests to prove runtime semantics and hit recording stay intact.
+- **Derive expectations from visible input**: build inputs visibly inside the test and derive expectations from them directly instead of comparing against opaque, distant `expected…` snapshots.
+- **One shared setup, explicit per-test overrides**: define shared setup once (via a factory taking `options`) and override only what each test varies, stating the value under test explicitly.
+- **Simplify the code under test**: when a test requires convoluted setup, extraction helpers, or explanatory prose, treat that as design feedback and simplify the unit's interface.
+- **Skip transient values**: keep tests decoupled from temporary literals or unconfirmed format details that are on their way out.
+- **Verify async completeness and teardown**: control joined promises explicitly when testing `Promise.all`, flush scheduling, or collector shutdown, and assert that pending promises settle cleanly on cancel/teardown.
+
+## Naming Conventions
+
+- Plain test data: `…Fixture` suffix (`sourceFixture`, `manifestFixture`).
+- Test doubles / spies: `…Mock` suffix (`transportMock`, `clockMock`) — or name by role when clearer (`recordedFlushes`).
+- Factory option bags: `options` (`createManifestFixture(options)`).
