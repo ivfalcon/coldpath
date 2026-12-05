@@ -19,12 +19,12 @@ Because static analysis sees every branch referenced, teams keep maintaining, te
 
 ## 2. Existing Landscape & Gap
 
-| Category | Representative Tools | Why It Leaves This Gap Open |
-| :--- | :--- | :--- |
-| **Static dead-code analysis** | `knip`, ESLint | Only sees import/reference graphs; cannot tell whether a runtime condition ever holds. |
-| **Test coverage** | `istanbul` / `nyc`, `c8`, Vitest | Built for short, single-commit CI runs. Embeds per-line hit counters and full source coordinate maps inside bundles, making it too heavy and ephemeral for production traffic. |
-| **Manual tombstones** | Custom `markUsed('id')` calls | Low overhead, but requires hand-editing every suspect branch ahead of time and cleaning markers up manually. |
-| **Enterprise APMs** | SeaLights, Datadog, Dynatrace | High license cost, backend-centric (Java/.NET), and incompatible with strict third-party browser CSPs or surgical folder-level opt-in. |
+| Category                      | Representative Tools             | Why It Leaves This Gap Open                                                                                                                                                    |
+| :---------------------------- | :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Static dead-code analysis** | `knip`, ESLint                   | Only sees import/reference graphs; cannot tell whether a runtime condition ever holds.                                                                                         |
+| **Test coverage**             | `istanbul` / `nyc`, `c8`, Vitest | Built for short, single-commit CI runs. Embeds per-line hit counters and full source coordinate maps inside bundles, making it too heavy and ephemeral for production traffic. |
+| **Manual tombstones**         | Custom `markUsed('id')` calls    | Low overhead, but requires hand-editing every suspect branch ahead of time and cleaning markers up manually.                                                                   |
+| **Enterprise APMs**           | SeaLights, Datadog, Dynatrace    | High license cost, backend-centric (Java/.NET), and incompatible with strict third-party browser CSPs or surgical folder-level opt-in.                                         |
 
 `coldpath` fills the missing middle: **zero-ceremony, surgical build-time instrumentation paired with a sub-kilobyte runtime and time-windowed branch aggregation**.
 
@@ -33,35 +33,43 @@ Because static analysis sees every branch referenced, teams keep maintaining, te
 ## 3. Core Differentiators
 
 ### 3.1 Production-Safe Footprint
+
 - Probes **control-flow branches and outcomes** (`if`/`else`, `switch` cases, logical short-circuits, ternaries, `catch`, function outcomes) rather than every statement inside hot loops.
 - Tracks **boolean presence** (`0` or `1` in a `Uint8Array` bitset) instead of unbounded execution counters.
 - Keeps file paths, source snippets, and line mappings strictly **out of the bundle** inside a private build-time `manifest.json`.
 - Supports surgical file scoping (`include: ['src/adapters/**/*.ts']` or `true` for all project files).
 
 ### 3.2 Execution vs. Productive Outcome ("Executed ≠ Useful")
+
 In parser, scraper, and fallback architectures (`v1 -> v2 -> v3`), legacy code frequently **executes on every run** only to fail its checks, return `null` / `undefined`, and fall through to a newer path. Traditional line or function-entry coverage marks `v1` as 100% live even when it never produces a usable result.
 
 `coldpath` distinguishes:
+
 - **Cold branches**: `0` executions across the observation window.
 - **Unproductive paths**: executed, yet `0` hits on any productive outcome branch (e.g. only ever reaching `return null` / empty fallback).
 - **Warm paths**: executed and reaching productive outcomes.
 
 ### 3.3 Commit-Resilient Branch Identity
+
 Tying runtime hits exclusively to a `buildId` (`git commit SHA`) resets the "days since last hit" clock on every deployment, making 30–90 day observation windows impossible in continuous-delivery teams.
 
 Each probe in `manifest.json` carries both:
+
 - **`probeId`**: compact dense integer (`0..N-1`) indexing into that build's `Uint8Array` bitset.
 - **`branchHash`**: deterministic structural fingerprint derived from `(normalizedFilePath, enclosingScopePath, branchKind, normalizedConditionAst)`. Unmodified branches preserve their historical `lastSeenAt` and hit history across commits and line-number shifts.
 
 ### 3.4 Pluggable Transport ("Bring Your Own Pipeline")
+
 Forcing adopters to deploy a new public collector service blocks adoption in organizations that already run telemetry pipelines or operate under strict third-party Content Security Policies (`connect-src`).
 
 `coldpath` places a clean seam at runtime flushing (`onFlush(payload)`):
+
 - **Built-in HTTP/Beacon adapter**: uses `navigator.sendBeacon` / `fetch` out of the box against the included self-hosted collector (local dev, synthetic Playwright crawls, or Docker).
 - **Custom callback adapter**: lets teams route compact bitset payloads through their existing analytics/beacon transport in a few lines of configuration.
 
 ### 3.5 Optional Tenant Attribution
-Attaching an optional `tenant` tag (`{ tenant: 'client_42' }`) lets teams query not only *"which branches have 0 hits in 60 days?"*, but also *"which branches are **zombie code** triggered by only 1 customer?"* — giving engineering and product concrete evidence to retire or renegotiate legacy customizations.
+
+Attaching an optional `tenant` tag (`{ tenant: 'client_42' }`) lets teams query not only _"which branches have 0 hits in 60 days?"_, but also _"which branches are **zombie code** triggered by only 1 customer?"_ — giving engineering and product concrete evidence to retire or renegotiate legacy customizations.
 
 ---
 
@@ -114,6 +122,6 @@ flowchart LR
 Resolved prior to implementing `src/core` (see [`GLOSSARY.md`](../GLOSSARY.md) and [`docs/adr/0001-oxc-parser-and-magic-string.md`](./adr/0001-oxc-parser-and-magic-string.md)):
 
 1. **AST Parser & Transformation Strategy**: Parse TypeScript/JavaScript/JSX into standard ESTree via `oxc-parser` and inject probes directly into the original source string via `magic-string`, returning discriminated `{ ok: true, value } | { ok: false, reason: 'parse-error', errors }` results instead of throwing on invalid syntax.
-2. **Slice 1 Probe Scope & Outcome Boundary**: Instrument all control-flow branches (`if`/`else` including synthetic fallthroughs for omitted `else`, `switch` `case`/`default`, `catch`, ternary `?:`, and logical short-circuit right-hand arms `&&`, `||`, `??`) for boolean presence (`0` or `1`). *Productive Outcome* classification (`null`/empty fallbacks) is deferred to Slice 4.
+2. **Slice 1 Probe Scope & Outcome Boundary**: Instrument all control-flow branches (`if`/`else` including synthetic fallthroughs for omitted `else`, `switch` `case`/`default`, `catch`, ternary `?:`, and logical short-circuit right-hand arms `&&`, `||`, `??`) for boolean presence (`0` or `1`). _Productive Outcome_ classification (`null`/empty fallbacks) is deferred to Slice 4.
 3. **Cross-File `probeId` & Structural `branchHash`**: Keep `instrument()` stateless with narrow inputs `(code, filePath, options?)`, accepting an optional `startProbeId = 0` and returning `{ code, map, probes }` without echoed counters or duplicate flags. Compute each branch's 16-character hex `branchHash` (`node:crypto`) from `(normalizedFilePath, enclosingScopePath, branchKind, normalizedCondition, siblingIndex)` so line shifts preserve identity while sibling clones do not collide.
 4. **Runtime Binding & Pure Bitset Primitives**: Prepend `import { __cp } from 'coldpath/runtime'` only when a file emits at least one probe (configurable/disableable via `options.runtimeImport` for tests). Keep bitset operations (`createBitset`, `recordHit`, `hasHit`, `encodeBitset`, `decodeBitset`) in a zero-dependency module decoupled from AST/`Probe` metadata so build tests, runtime, and collector share one canonical Base64url implementation.
