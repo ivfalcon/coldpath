@@ -4,11 +4,12 @@ Distilled design, TypeScript, runtime, error-handling, and readability rules for
 
 ## Deep Modules, Seams & Composition
 
-- **Design deep modules**: hide substantial behaviour behind a small **interface** placed at a clean **seam**, maximizing **leverage** for callers and **locality** for maintainers. Use the exact vocabulary: *module*, *interface*, *implementation*, *depth*, *seam*, *adapter*, *leverage*, *locality*.
+- **Design deep modules**: hide substantial behaviour behind a small **interface** placed at a clean **seam**, maximizing **leverage** for callers and **locality** for maintainers. Use the exact vocabulary: _module_, _interface_, _implementation_, _depth_, _seam_, _adapter_, _leverage_, _locality_.
 - **Earn every seam and public surface**: introduce a seam when at least two concrete **adapters** vary across it (e.g. beacon transport vs. custom callback / in-memory test adapter). Add public methods, options, or concepts only when callers cannot express the goal without them.
 - **Separate pure logic from setup and wiring**: keep AST analysis, fingerprinting, bitset math, and SQL queries independent from composition roots that wire bundler hooks, browser globals, or HTTP routes.
 - **Show real dependencies**: wire only genuinely shared dependencies at composition roots; keep internal helpers inside their owning module (injectable via optional `options` for tests when needed).
 - **Direct imports over barrels**: import internal modules directly by file path; reserve package entry points (`index.ts`, bundler/runtime subpath entries) for public composition roots rather than internal re-export barrels.
+- **`.ts` import extensions**: write relative imports with their source extension (`import { recordHit } from './bitset.ts'`).
 - **Co-locate tests**: place unit tests next to their module (`instrument.ts` → `instrument.test.ts`).
 
 ## Design Principles
@@ -45,6 +46,7 @@ Distilled design, TypeScript, runtime, error-handling, and readability rules for
 ## Naming, Readability & Docs
 
 - **Name intent, not mechanics**: use `parse…` for raw-to-typed parsing, `safe…` / `try…` for guarded calls, and domain predicates (`isColdBranch()`, `hasProductiveOutcome()`) over raw field checks.
+- **kebab-case file names**: name every source and test file in lowercase kebab-case (`branch-hash.ts`, `branch-hash.test.ts`) so imports resolve identically on case-insensitive (macOS) and case-sensitive (Linux CI) filesystems.
 - **Precise, unit-explicit names**: choose terms that cannot collide with neighboring concepts, and include units on numeric measures (`flushIntervalMs`, `maxPayloadBytes`, `windowDays`).
 - **Established option & test naming**: name option bags `options` (`createCollector(options)`), plain test data with a `…Fixture` suffix (`manifestFixture`), and test doubles with a `…Mock` suffix (`transportMock`).
 - **Comments explain why**: write concise comments only for non-obvious invariants, AST edge cases, or defensive guards. When an explanation feels puzzling, simplify the behaviour instead.

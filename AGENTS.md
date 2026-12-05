@@ -2,18 +2,20 @@
 
 `coldpath` is a lightweight production branch-coverage and dead-code radar for TypeScript and JavaScript.
 
-Repository status: foundational design stage (`docs/`). Update this file in the same change whenever modules, scripts, or conventions land.
-
 ## Engineering Stance
 
 Practice **strategic programming**: invest in clean design, **deep modules** (high leverage behind small interfaces at real seams), and long-term locality rather than tactical patches. Optimize in strict order: **simple, correct, and fast**.
 
 ## Workflow & Git
 
-- Deliver in small vertical slices tracked by GitHub Issues (`feat/slice-N-...` branches, PRs with `Closes #N`).
+- Deliver in small vertical slices tracked by GitHub Issues (`<type>/slice-N-...` branches matching the Conventional Commit type, PRs with `Closes #N`).
 - Before implementing any core module or non-trivial interface, run **Design It Twice**: compare at least two distinct interface designs on depth, locality, and seam placement, and state the trade-off.
 - Use **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, with optional scope like `feat(core):`).
 - Keep `AGENTS.md` and `docs/` strictly accurate to the current repository state in the code's exact terms; update them in the same change as code evolves.
+
+## Dependencies
+
+- Add tooling with `pnpm add -D -E <pkg>` (exact pin); keep caret ranges for published `dependencies` and `peerDependencies`.
 
 ## Required Reading (Context Pointers)
 
