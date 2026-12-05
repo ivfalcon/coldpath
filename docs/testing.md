@@ -10,7 +10,7 @@ Rules for writing high-signal, maintainable tests in `coldpath`.
 
 ## Test Design Rules
 
-- **Real scenarios matching the name**: a test's `describe` block, title (`should …`), and setup must agree on one realistic situation the module actually handles, using realistic, distinguishable values (avoid reusing `'123'` or `'foo'` across unrelated meanings). A real bug in the unit must make the test fail.
+- **Real scenarios matching the name**: a test's `describe` block, `test()` title (present-tense behaviour, e.g. `test('records a hit for the taken else branch')`), and setup must agree on one realistic situation the module actually handles, using realistic, distinguishable values (avoid reusing `'123'` or `'foo'` across unrelated meanings). A real bug in the unit must make the test fail.
 - **Assert observable outcomes**: verify returned AST code/maps, recorded probe bitsets, persisted query results, or HTTP responses rather than internal helper calls or type-enforced property counts. For AST instrumentation, execute the transformed code in tests to prove runtime semantics and hit recording stay intact.
 - **Derive expectations from visible input**: build inputs visibly inside the test and derive expectations from them directly instead of comparing against opaque, distant `expected…` snapshots.
 - **One shared setup, explicit per-test overrides**: define shared setup once (via a factory taking `options`) and override only what each test varies, stating the value under test explicitly.
