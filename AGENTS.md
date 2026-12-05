@@ -22,4 +22,4 @@ Read these before acting on the matching task:
 - **Understanding product scope, differentiators, planned module architecture, or roadmap:** read `docs/vision.md`.
 - **Designing modules, writing or reviewing TypeScript, interfaces, AST/runtime code, or async flows:** read `docs/standards.md` and apply every rule.
 - **Writing or reviewing tests:** read `docs/testing.md` and follow TDD (`red-green-refactor`).
-- **Defining core domain terms or recording hard-to-reverse architectural trade-offs:** maintain `GLOSSARY.md` and `docs/adr/` (created lazily when the first term or ADR crystallizes).
+- **Using domain vocabulary or checking architectural decisions:** read `GLOSSARY.md` and `docs/adr/` (update them inline when new terms or hard-to-reverse trade-offs crystallize).

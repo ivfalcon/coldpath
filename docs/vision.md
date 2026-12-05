@@ -109,11 +109,11 @@ flowchart LR
 
 ---
 
-## 6. Open Design Decisions (Pre-Slice 1)
+## 6. Settled Slice 1 Design Decisions
 
-Before implementing Slice 1, resolve each item via **Design It Twice** (and record an ADR in `docs/adr/` where the choice is hard to reverse and non-obvious):
+Resolved prior to implementing `src/core` (see [`GLOSSARY.md`](../GLOSSARY.md) and [`docs/adr/0001-oxc-parser-and-magic-string.md`](./adr/0001-oxc-parser-and-magic-string.md)):
 
-1. **AST Parser & Transformation Strategy**: `@babel/parser` + `magic-string` vs. `oxc-parser` + `magic-string` vs. full Babel AST codegen — comparing TypeScript/JSX coverage, install weight, speed, and source-map exactness.
-2. **Probe Taxonomy & Outcome Semantics**: exact set of AST constructs probed (statement blocks vs. expression comma-wrapping `(__cp(id), expr)`) and the precise rule separating a productive outcome from an empty/null fallback without coupling to user domain types.
-3. **Structural `branchHash` Specification**: exact canonical tuple hashed so sibling edits and line shifts preserve identity while genuine condition rewrites mint a fresh hash, plus disambiguation of identical sibling branches in the same scope.
-4. **Wire Payload Encoding**: compact integer list vs. base64url bitset (or automatic selection by density) to keep beacon payloads tiny across both 10-probe and 5,000-probe builds.
+1. **AST Parser & Transformation Strategy**: Parse TypeScript/JavaScript/JSX into standard ESTree via `oxc-parser` and inject probes directly into the original source string via `magic-string`, returning discriminated `{ ok: true, value } | { ok: false, reason: 'parse-error', errors }` results instead of throwing on invalid syntax.
+2. **Slice 1 Probe Scope & Outcome Boundary**: Instrument all control-flow branches (`if`/`else` including synthetic fallthroughs for omitted `else`, `switch` `case`/`default`, `catch`, ternary `?:`, and logical short-circuit right-hand arms `&&`, `||`, `??`) for boolean presence (`0` or `1`). *Productive Outcome* classification (`null`/empty fallbacks) is deferred to Slice 4.
+3. **Cross-File `probeId` & Structural `branchHash`**: Keep `instrument()` stateless by accepting an optional `startProbeId = 0` and returning `nextProbeId`. Compute each branch's 16-character hex `branchHash` (`node:crypto`) from `(normalizedFilePath, enclosingScopePath, branchKind, normalizedCondition, siblingIndex)` so line shifts preserve identity while sibling clones do not collide.
+4. **Runtime Binding & Wire Bitset Encoding**: Prepend `import { __cp } from 'coldpath/runtime'` only when a file emits at least one probe (configurable/disableable via `options` for tests). Pack 8 boolean probes per byte in a `Uint8Array` and encode wire payloads uniformly as fixed-size Base64url strings (`encodeBitset` / `decodeBitset` in `src/core`).
