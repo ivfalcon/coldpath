@@ -1,0 +1,116 @@
+export type DecodeBitsetResult =
+  | { readonly ok: true; readonly value: Uint8Array }
+  | { readonly ok: false; readonly reason: 'invalid-bitset' };
+
+function isValidProbeCount(probeCount: number): boolean {
+  return Number.isSafeInteger(probeCount) && probeCount >= 0;
+}
+
+function byteLengthFor(probeCount: number): number {
+  return Math.ceil(probeCount / 8);
+}
+
+export function createBitset(probeCount: number): Uint8Array {
+  if (!isValidProbeCount(probeCount)) {
+    throw new RangeError(
+      `probeCount must be a non-negative safe integer, received ${String(probeCount)}`,
+    );
+  }
+  return new Uint8Array(byteLengthFor(probeCount));
+}
+
+function isValidProbeId(bitset: Uint8Array, probeId: number): boolean {
+  return (
+    Number.isInteger(probeId) && probeId >= 0 && probeId < bitset.length * 8
+  );
+}
+
+export function recordHit(bitset: Uint8Array, probeId: number): void {
+  if (!isValidProbeId(bitset, probeId)) {
+    return;
+  }
+  const byteIndex = probeId >>> 3;
+  const current = bitset[byteIndex];
+  if (current === undefined) {
+    return;
+  }
+  bitset[byteIndex] = current | (1 << (probeId & 7));
+}
+
+export function hasHit(bitset: Uint8Array, probeId: number): boolean {
+  if (!isValidProbeId(bitset, probeId)) {
+    return false;
+  }
+  const byteIndex = probeId >>> 3;
+  const current = bitset[byteIndex];
+  if (current === undefined) {
+    return false;
+  }
+  return (current & (1 << (probeId & 7))) !== 0;
+}
+
+export function encodeBitset(bitset: Uint8Array): string {
+  if (bitset.length === 0) {
+    return '';
+  }
+  let binary = '';
+  for (const byte of bitset) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/;
+const INVALID_BITSET: DecodeBitsetResult = {
+  ok: false,
+  reason: 'invalid-bitset',
+};
+
+export function decodeBitset(
+  encoded: string,
+  probeCount: number,
+): DecodeBitsetResult {
+  if (!isValidProbeCount(probeCount)) {
+    return INVALID_BITSET;
+  }
+
+  const expectedBytes = byteLengthFor(probeCount);
+  const expectedEncodedLength = Math.ceil((expectedBytes * 4) / 3);
+  if (
+    encoded.length !== expectedEncodedLength ||
+    !BASE64URL_PATTERN.test(encoded)
+  ) {
+    return INVALID_BITSET;
+  }
+  if (expectedBytes === 0) {
+    return { ok: true, value: new Uint8Array(0) };
+  }
+
+  const standardBase64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = standardBase64.padEnd(
+    Math.ceil(standardBase64.length / 4) * 4,
+    '=',
+  );
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  // Reject non-canonical trailing Base64url bits that atob silently ignores.
+  if (encodeBitset(bytes) !== encoded) {
+    return INVALID_BITSET;
+  }
+
+  const usedBitsInLastByte = probeCount & 7;
+  if (usedBitsInLastByte !== 0) {
+    const lastByte = bytes[bytes.length - 1];
+    if (lastByte === undefined || lastByte >> usedBitsInLastByte !== 0) {
+      return INVALID_BITSET;
+    }
+  }
+
+  return { ok: true, value: bytes };
+}
