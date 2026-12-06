@@ -9,7 +9,8 @@ Practice **strategic programming**: invest in clean design, **deep modules** (hi
 ## Workflow & Git
 
 - Deliver in small vertical slices tracked by GitHub Issues (`<type>/slice-N-...` branches matching the Conventional Commit type, PRs with `Closes #N`).
-- Before implementing any core module or non-trivial interface, run **Design It Twice**: compare at least two distinct interface designs on depth, locality, and seam placement, and state the trade-off.
+- Keep a linear history: rebase branches onto `main` and use rebase-and-merge (no merge commits).
+- Before implementing any core module or non-trivial vertical slice, run the **program-design** gate (Design It Twice, bodyless types/signatures, call-stack tree, and least-confident decisions) and wait for approval.
 - Use **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, with optional scope like `feat(core):`).
 - Keep `AGENTS.md` and `docs/` strictly accurate to the current repository state in the code's exact terms; update them in the same change as code evolves.
 
