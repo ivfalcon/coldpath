@@ -27,3 +27,19 @@ _Avoid_: Fingerprint, branch ID
 **Manifest**:
 The build-time catalog mapping each **Probe** in a build to its source location and **Branch Hash**.
 _Avoid_: Coverage map, symbol table
+
+**Build ID**:
+The identifier that ties a runtime **Flush** to the exact **Manifest** produced by that build.
+_Avoid_: Release ID, bundle hash
+
+**Flush**:
+A snapshot of **Probe** hits emitted by the runtime for a **Build ID** when a lifecycle signal or manual trigger fires.
+_Avoid_: Beacon, event, ping
+
+**Transport**:
+The delivery mechanism that sends a **Flush** out of the application to a collector or existing telemetry pipeline.
+_Avoid_: Sender, uploader, client
+
+**Tenant**:
+An optional customer or organization label attached to a **Flush** to attribute **Warm Branch** hits to specific consumers.
+_Avoid_: Account, client, workspace
