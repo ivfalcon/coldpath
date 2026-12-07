@@ -49,6 +49,7 @@ Distilled design, TypeScript, runtime, error-handling, and readability rules for
 - **kebab-case file names**: name every source and test file in lowercase kebab-case (`branch-hash.ts`, `branch-hash.test.ts`) so imports resolve identically on case-insensitive (macOS) and case-sensitive (Linux CI) filesystems.
 - **Precise, unit-explicit names**: choose terms that cannot collide with neighboring concepts, and include units on numeric measures (`flushIntervalMs`, `maxPayloadBytes`, `windowDays`).
 - **Established option & test naming**: name option bags `options` (`createCollector(options)`), plain test data with a `…Fixture` suffix (`manifestFixture`), and test doubles with a `…Mock` suffix (`transportMock`).
-- **Comments explain why**: write concise comments only for non-obvious invariants, AST edge cases, or defensive guards. When an explanation feels puzzling, simplify the behaviour instead.
+- **Concise JSDoc on public exports**: document exported functions, options, and types with brief JSDoc covering only contracts the type signature cannot express (indexing base, units, defaults, thrown errors vs. result objects). Skip redundant `@param`/`@returns` type annotations and internal helper JSDoc.
+- **Comments explain why**: write concise comments only for non-obvious invariants, edge cases, or defensive guards. When an explanation feels puzzling, simplify the behaviour instead.
 - **Zero leftovers**: remove unused constants, superseded shims, and orphaned tests in the same change that obsoletes them.
 - **Exact docs**: state precisely what the current code does in the code's exact terms, linking concepts to the abstractions behind them.
