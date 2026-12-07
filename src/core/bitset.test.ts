@@ -145,6 +145,7 @@ describe('decodeBitset()', () => {
 
   describe('when the encoded string has non-canonical trailing Base64url bits', () => {
     test('should return invalid-bitset', () => {
+      // 'AQ' is canonical for [0x01]; 'AR' sets an unused trailing Base64 bit.
       expect(decodeBitset('AR', 8)).toEqual({
         ok: false,
         reason: 'invalid-bitset',
@@ -187,15 +188,21 @@ describe('decodeBitset()', () => {
 
   describe('when spare trailing bits are non-zero', () => {
     test('should return invalid-bitset', () => {
-      expect(decodeBitset('Ag', 1)).toEqual({
+      const bit1SetFor1Probe = encodeBitset(new Uint8Array([0b0000_0010]));
+      const bit3SetFor3Probes = encodeBitset(new Uint8Array([0b0000_1000]));
+      const bit9SetFor9Probes = encodeBitset(
+        new Uint8Array([0b0000_0000, 0b0000_0010]),
+      );
+
+      expect(decodeBitset(bit1SetFor1Probe, 1)).toEqual({
         ok: false,
         reason: 'invalid-bitset',
       });
-      expect(decodeBitset('CA', 3)).toEqual({
+      expect(decodeBitset(bit3SetFor3Probes, 3)).toEqual({
         ok: false,
         reason: 'invalid-bitset',
       });
-      expect(decodeBitset('AAI', 9)).toEqual({
+      expect(decodeBitset(bit9SetFor9Probes, 9)).toEqual({
         ok: false,
         reason: 'invalid-bitset',
       });
