@@ -6,23 +6,33 @@ import { describe, expect, test } from 'vitest';
 import { createBitset, hasHit, recordHit } from './bitset.ts';
 import { instrument, type InstrumentOutput } from './instrument.ts';
 
-function compileInstrumentedFunction(
+/**
+ * Evaluates instrumented JS code in memory with an in-memory `__cp` recorder,
+ * calls `functionName(...args)`, and returns both the function's return value
+ * and the list of probe IDs that fired (tracked through the real bitset).
+ */
+function executeInstrumented(
   output: InstrumentOutput,
   functionName: string,
+  args: readonly unknown[],
 ): {
-  readonly fn: (...args: unknown[]) => unknown;
-  readonly bitset: Uint8Array;
+  readonly returnValue: unknown;
+  readonly hitProbeIds: readonly number[];
 } {
   const bitset = createBitset(output.probes.length);
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
   const factory = new Function(
     '__cp',
     `${output.code}\nreturn ${functionName};`,
-  ) as (cp: (probeId: number) => void) => (...args: unknown[]) => unknown;
+  ) as (cp: (probeId: number) => void) => (...fnArgs: unknown[]) => unknown;
   const fn = factory((probeId) => {
     recordHit(bitset, probeId);
   });
-  return { fn, bitset };
+  const returnValue = fn(...args);
+  const hitProbeIds = output.probes
+    .map((probe) => probe.probeId)
+    .filter((probeId) => hasHit(bitset, probeId));
+  return { returnValue, hitProbeIds };
 }
 
 describe('instrument()', () => {
@@ -112,16 +122,13 @@ describe('instrument()', () => {
           },
         ]);
 
-        const { fn, bitset } = compileInstrumentedFunction(
-          result.value,
-          'classify',
-        );
-        expect(fn(5)).toBe('positive');
-        expect(hasHit(bitset, 0)).toBe(true);
-        expect(hasHit(bitset, 1)).toBe(false);
+        const positive = executeInstrumented(result.value, 'classify', [5]);
+        expect(positive.returnValue).toBe('positive');
+        expect(positive.hitProbeIds).toEqual([0]);
 
-        expect(fn(-2)).toBe('non-positive');
-        expect(hasHit(bitset, 1)).toBe(true);
+        const nonPositive = executeInstrumented(result.value, 'classify', [-2]);
+        expect(nonPositive.returnValue).toBe('non-positive');
+        expect(nonPositive.hitProbeIds).toEqual([1]);
       }
     });
 
@@ -158,21 +165,19 @@ describe('instrument()', () => {
           },
         ]);
 
-        const falsyRun = compileInstrumentedFunction(
-          result.value,
-          'applyDiscount',
-        );
-        expect(falsyRun.fn(100, false)).toBe(100);
-        expect(hasHit(falsyRun.bitset, 0)).toBe(false);
-        expect(hasHit(falsyRun.bitset, 1)).toBe(true);
+        const falsyRun = executeInstrumented(result.value, 'applyDiscount', [
+          100,
+          false,
+        ]);
+        expect(falsyRun.returnValue).toBe(100);
+        expect(falsyRun.hitProbeIds).toEqual([1]);
 
-        const truthyRun = compileInstrumentedFunction(
-          result.value,
-          'applyDiscount',
-        );
-        expect(truthyRun.fn(100, true)).toBe(80);
-        expect(hasHit(truthyRun.bitset, 0)).toBe(true);
-        expect(hasHit(truthyRun.bitset, 1)).toBe(false);
+        const truthyRun = executeInstrumented(result.value, 'applyDiscount', [
+          100,
+          true,
+        ]);
+        expect(truthyRun.returnValue).toBe(80);
+        expect(truthyRun.hitProbeIds).toEqual([0]);
       }
     });
   });
@@ -199,26 +204,26 @@ describe('instrument()', () => {
           'if-implicit-else',
         ]);
 
-        const outerFalsy = compileInstrumentedFunction(result.value, 'pick');
-        expect(outerFalsy.fn(false, true)).toBe('other');
-        expect(hasHit(outerFalsy.bitset, 0)).toBe(false);
-        expect(hasHit(outerFalsy.bitset, 1)).toBe(false);
-        expect(hasHit(outerFalsy.bitset, 2)).toBe(false);
-        expect(hasHit(outerFalsy.bitset, 3)).toBe(true);
+        const outerFalsy = executeInstrumented(result.value, 'pick', [
+          false,
+          true,
+        ]);
+        expect(outerFalsy.returnValue).toBe('other');
+        expect(outerFalsy.hitProbeIds).toEqual([3]);
 
-        const innerFalsy = compileInstrumentedFunction(result.value, 'pick');
-        expect(innerFalsy.fn(true, false)).toBe('other');
-        expect(hasHit(innerFalsy.bitset, 0)).toBe(true);
-        expect(hasHit(innerFalsy.bitset, 1)).toBe(false);
-        expect(hasHit(innerFalsy.bitset, 2)).toBe(true);
-        expect(hasHit(innerFalsy.bitset, 3)).toBe(false);
+        const innerFalsy = executeInstrumented(result.value, 'pick', [
+          true,
+          false,
+        ]);
+        expect(innerFalsy.returnValue).toBe('other');
+        expect(innerFalsy.hitProbeIds).toEqual([0, 2]);
 
-        const bothTruthy = compileInstrumentedFunction(result.value, 'pick');
-        expect(bothTruthy.fn(true, true)).toBe('ab');
-        expect(hasHit(bothTruthy.bitset, 0)).toBe(true);
-        expect(hasHit(bothTruthy.bitset, 1)).toBe(true);
-        expect(hasHit(bothTruthy.bitset, 2)).toBe(false);
-        expect(hasHit(bothTruthy.bitset, 3)).toBe(false);
+        const bothTruthy = executeInstrumented(result.value, 'pick', [
+          true,
+          true,
+        ]);
+        expect(bothTruthy.returnValue).toBe('ab');
+        expect(bothTruthy.hitProbeIds).toEqual([0, 1]);
       }
     });
 
@@ -243,18 +248,462 @@ describe('instrument()', () => {
           'if-alternate',
         ]);
 
-        const { fn, bitset } = compileInstrumentedFunction(
+        const silver = executeInstrumented(result.value, 'tier', [75]);
+        expect(silver.returnValue).toBe('silver');
+        expect(silver.hitProbeIds).toEqual([1]);
+
+        const bronze = executeInstrumented(result.value, 'tier', [50]);
+        expect(bronze.returnValue).toBe('bronze');
+        expect(bronze.hitProbeIds).toEqual([2]);
+      }
+    });
+  });
+
+  describe('when instrumenting switch statements', () => {
+    test('should instrument each case and default branch including fallthrough and block-scoped cases', () => {
+      const source = [
+        'function describeStatus(code) {',
+        '  switch (code) {',
+        '    case 200:',
+        '    case 201:',
+        '      return "ok";',
+        '    case 404: {',
+        '      const label = "missing";',
+        '      return label;',
+        '    }',
+        '    default:',
+        '      return "unknown";',
+        '  }',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/status.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes).toEqual([
+          {
+            probeId: 0,
+            kind: 'switch-case',
+            filePath: 'src/status.js',
+            line: 3,
+            column: 4,
+          },
+          {
+            probeId: 1,
+            kind: 'switch-case',
+            filePath: 'src/status.js',
+            line: 4,
+            column: 4,
+          },
+          {
+            probeId: 2,
+            kind: 'switch-case',
+            filePath: 'src/status.js',
+            line: 6,
+            column: 4,
+          },
+          {
+            probeId: 3,
+            kind: 'switch-default',
+            filePath: 'src/status.js',
+            line: 10,
+            column: 4,
+          },
+        ]);
+
+        const fallthroughRun = executeInstrumented(
           result.value,
-          'tier',
+          'describeStatus',
+          [200],
         );
+        expect(fallthroughRun.returnValue).toBe('ok');
+        expect(fallthroughRun.hitProbeIds).toEqual([0, 1]);
 
-        expect(fn(75)).toBe('silver');
-        expect(hasHit(bitset, 0)).toBe(false);
-        expect(hasHit(bitset, 1)).toBe(true);
-        expect(hasHit(bitset, 2)).toBe(false);
+        const directCaseRun = executeInstrumented(
+          result.value,
+          'describeStatus',
+          [201],
+        );
+        expect(directCaseRun.returnValue).toBe('ok');
+        expect(directCaseRun.hitProbeIds).toEqual([1]);
 
-        expect(fn(50)).toBe('bronze');
-        expect(hasHit(bitset, 2)).toBe(true);
+        const blockCaseRun = executeInstrumented(
+          result.value,
+          'describeStatus',
+          [404],
+        );
+        expect(blockCaseRun.returnValue).toBe('missing');
+        expect(blockCaseRun.hitProbeIds).toEqual([2]);
+
+        const defaultRun = executeInstrumented(
+          result.value,
+          'describeStatus',
+          [500],
+        );
+        expect(defaultRun.returnValue).toBe('unknown');
+        expect(defaultRun.hitProbeIds).toEqual([3]);
+      }
+    });
+
+    test('should preserve break semantics across non-returning switch cases', () => {
+      const source = [
+        'function accumulate(kind) {',
+        '  let total = 0;',
+        '  switch (kind) {',
+        '    case "a":',
+        '      total += 1;',
+        '      break;',
+        '    case "b":',
+        '      total += 2;',
+        '    case "c":',
+        '      total += 4;',
+        '      break;',
+        '    default:',
+        '      total += 8;',
+        '  }',
+        '  return total;',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/accumulate.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        const breakRun = executeInstrumented(result.value, 'accumulate', ['a']);
+        expect(breakRun.returnValue).toBe(1);
+        expect(breakRun.hitProbeIds).toEqual([0]);
+
+        const fallthroughRun = executeInstrumented(result.value, 'accumulate', [
+          'b',
+        ]);
+        expect(fallthroughRun.returnValue).toBe(6);
+        expect(fallthroughRun.hitProbeIds).toEqual([1, 2]);
+      }
+    });
+  });
+
+  describe('when instrumenting try/catch clauses', () => {
+    test('should record catch execution for both parameterized and parameterless catch blocks', () => {
+      const source = [
+        'function safeParse(raw, useFallback) {',
+        '  try {',
+        '    return JSON.parse(raw);',
+        '  } catch (error) {',
+        '    try {',
+        '      if (useFallback) {',
+        '        return { fallback: error.name };',
+        '      }',
+        '      throw error;',
+        '    } catch {',
+        '      return null;',
+        '    }',
+        '  }',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/parse.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes).toEqual([
+          {
+            probeId: 0,
+            kind: 'catch',
+            filePath: 'src/parse.js',
+            line: 4,
+            column: 4,
+          },
+          {
+            probeId: 1,
+            kind: 'if-consequent',
+            filePath: 'src/parse.js',
+            line: 6,
+            column: 23,
+          },
+          {
+            probeId: 2,
+            kind: 'if-implicit-else',
+            filePath: 'src/parse.js',
+            line: 6,
+            column: 6,
+          },
+          {
+            probeId: 3,
+            kind: 'catch',
+            filePath: 'src/parse.js',
+            line: 10,
+            column: 6,
+          },
+        ]);
+
+        const okRun = executeInstrumented(result.value, 'safeParse', [
+          '{"ok":true}',
+          false,
+        ]);
+        expect(okRun.returnValue).toEqual({ ok: true });
+        expect(okRun.hitProbeIds).toEqual([]);
+
+        const outerCatchRun = executeInstrumented(result.value, 'safeParse', [
+          '{invalid',
+          true,
+        ]);
+        expect(outerCatchRun.returnValue).toEqual({ fallback: 'SyntaxError' });
+        expect(outerCatchRun.hitProbeIds).toEqual([0, 1]);
+
+        const innerCatchRun = executeInstrumented(result.value, 'safeParse', [
+          '{invalid',
+          false,
+        ]);
+        expect(innerCatchRun.returnValue).toBeNull();
+        expect(innerCatchRun.hitProbeIds).toEqual([0, 2, 3]);
+      }
+    });
+  });
+
+  describe('when instrumenting ternary expressions', () => {
+    test('should instrument both arms while preserving return values, precedence, and nested ternaries', () => {
+      const source = [
+        'function computeFee(amount, tier) {',
+        '  let rate = 0;',
+        '  const fee = tier === "vip" ? (rate = 0.05, amount * rate) : tier === "pro" ? amount * 0.1 : amount * 0.2;',
+        '  return 10 + (fee > 5 ? fee : 5);',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/fees.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes.map((probe) => probe.kind)).toEqual([
+          'ternary-consequent',
+          'ternary-alternate',
+          'ternary-consequent',
+          'ternary-alternate',
+          'ternary-consequent',
+          'ternary-alternate',
+        ]);
+
+        const vipRun = executeInstrumented(result.value, 'computeFee', [
+          200,
+          'vip',
+        ]);
+        expect(vipRun.returnValue).toBe(20);
+        expect(vipRun.hitProbeIds).toEqual([0, 4]);
+
+        const proRun = executeInstrumented(result.value, 'computeFee', [
+          30,
+          'pro',
+        ]);
+        expect(proRun.returnValue).toBe(15);
+        expect(proRun.hitProbeIds).toEqual([1, 2, 5]);
+
+        const standardRun = executeInstrumented(result.value, 'computeFee', [
+          100,
+          'standard',
+        ]);
+        expect(standardRun.returnValue).toBe(30);
+        expect(standardRun.hitProbeIds).toEqual([1, 3, 4]);
+      }
+    });
+  });
+
+  describe('when instrumenting logical short-circuit expressions', () => {
+    test('should fire the right-hand probe for &&, ||, and ?? only when evaluation does not short-circuit', () => {
+      const source = [
+        'function evaluate(enabled, label, count) {',
+        '  const guarded = enabled && "allowed";',
+        '  const titled = label || "untitled";',
+        '  const total = count ?? 10;',
+        '  return { guarded, titled, total };',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/logical.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes.map((probe) => probe.kind)).toEqual([
+          'logical-and',
+          'logical-or',
+          'logical-nullish',
+        ]);
+
+        const shortCircuitRun = executeInstrumented(result.value, 'evaluate', [
+          false,
+          'custom',
+          0,
+        ]);
+        expect(shortCircuitRun.returnValue).toEqual({
+          guarded: false,
+          titled: 'custom',
+          total: 0,
+        });
+        expect(shortCircuitRun.hitProbeIds).toEqual([]);
+
+        const evaluatedRun = executeInstrumented(result.value, 'evaluate', [
+          true,
+          '',
+          null,
+        ]);
+        expect(evaluatedRun.returnValue).toEqual({
+          guarded: 'allowed',
+          titled: 'untitled',
+          total: 10,
+        });
+        expect(evaluatedRun.hitProbeIds).toEqual([0, 1, 2]);
+      }
+    });
+
+    test('should preserve chained fallback semantics and method this binding', () => {
+      const source = [
+        'function resolveWithFallback(service, enabled, v1, v2, v3) {',
+        '  const value = v1() ?? v2() ?? v3();',
+        '  const computed = enabled && service.format(value);',
+        '  return { value, computed };',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/fallback.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes.map((probe) => probe.kind)).toEqual([
+          'logical-nullish',
+          'logical-nullish',
+          'logical-and',
+        ]);
+
+        const service = {
+          prefix: 'ok:',
+          format(val: string) {
+            return `${this.prefix}${val}`;
+          },
+        };
+
+        const firstWins = executeInstrumented(
+          result.value,
+          'resolveWithFallback',
+          [service, false, () => 'v1', () => 'v2', () => 'v3'],
+        );
+        expect(firstWins.returnValue).toEqual({ value: 'v1', computed: false });
+        expect(firstWins.hitProbeIds).toEqual([]);
+
+        const secondWins = executeInstrumented(
+          result.value,
+          'resolveWithFallback',
+          [service, true, () => null, () => 'v2', () => 'v3'],
+        );
+        expect(secondWins.returnValue).toEqual({
+          value: 'v2',
+          computed: 'ok:v2',
+        });
+        expect(secondWins.hitProbeIds).toEqual([0, 2]);
+
+        const thirdWins = executeInstrumented(
+          result.value,
+          'resolveWithFallback',
+          [service, true, () => null, () => undefined, () => 'v3'],
+        );
+        expect(thirdWins.returnValue).toEqual({
+          value: 'v3',
+          computed: 'ok:v3',
+        });
+        expect(thirdWins.hitProbeIds).toEqual([0, 1, 2]);
+      }
+    });
+  });
+
+  describe('when instrumenting nested control-flow combinations', () => {
+    test('should preserve syntax and hit accuracy for ternaries inside if conditions and braceless if bodies', () => {
+      const source = [
+        'function decide(mode, flag, fallback) {',
+        '  if (mode === "strict" ? flag : flag || fallback) return mode === "strict" ? "strict-ok" : "loose-ok"',
+        '  return "rejected";',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/decide.js', {
+        runtimeImport: false,
+      });
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes.map((probe) => probe.kind)).toEqual([
+          'ternary-consequent',
+          'ternary-alternate',
+          'logical-or',
+          'if-consequent',
+          'ternary-consequent',
+          'ternary-alternate',
+          'if-implicit-else',
+        ]);
+
+        const fallbackAccepted = executeInstrumented(result.value, 'decide', [
+          'loose',
+          false,
+          true,
+        ]);
+        expect(fallbackAccepted.returnValue).toBe('loose-ok');
+        expect(fallbackAccepted.hitProbeIds).toEqual([1, 2, 3, 5]);
+
+        const strictAccepted = executeInstrumented(result.value, 'decide', [
+          'strict',
+          true,
+          false,
+        ]);
+        expect(strictAccepted.returnValue).toBe('strict-ok');
+        expect(strictAccepted.hitProbeIds).toEqual([0, 3, 4]);
+
+        const strictRejected = executeInstrumented(result.value, 'decide', [
+          'strict',
+          false,
+          true,
+        ]);
+        expect(strictRejected.returnValue).toBe('rejected');
+        expect(strictRejected.hitProbeIds).toEqual([0, 6]);
+      }
+    });
+
+    test('should instrument short-circuits and ternaries inside JSX without instrumenting TypeScript types', () => {
+      const source = [
+        'type Label<T> = T extends string ? T : never;',
+        'export function StatusBadge({ isAdmin, title }: { isAdmin: boolean; title?: string | null }) {',
+        '  const label: Label<string> = title ?? "Guest";',
+        '  return (',
+        '    <section>',
+        '      {isAdmin && <strong>Admin</strong>}',
+        '      {title ? <span>{label}</span> : <em>Anonymous</em>}',
+        '    </section>',
+        '  );',
+        '}',
+      ].join('\n');
+
+      const result = instrument(source, 'src/status-badge.tsx');
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.probes.map((probe) => probe.kind)).toEqual([
+          'logical-nullish',
+          'logical-and',
+          'ternary-consequent',
+          'ternary-alternate',
+        ]);
+        expect(
+          parseSync('src/status-badge.tsx', result.value.code).errors,
+        ).toEqual([]);
       }
     });
   });
