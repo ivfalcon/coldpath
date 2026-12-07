@@ -20,20 +20,34 @@ import {
   type BranchHasher,
 } from './branch-hash.ts';
 
-type IfBranchKind = 'if-consequent' | 'if-alternate';
+const IF_BRANCH_KINDS = ['if-consequent', 'if-alternate'] as const;
+type IfBranchKind = (typeof IF_BRANCH_KINDS)[number];
 
-type StatementInsertKind =
-  IfBranchKind | 'switch-case' | 'switch-default' | 'catch';
+const STATEMENT_INSERT_KINDS = [
+  ...IF_BRANCH_KINDS,
+  'switch-case',
+  'switch-default',
+  'catch',
+] as const;
+type StatementInsertKind = (typeof STATEMENT_INSERT_KINDS)[number];
 
-type ExpressionBranchKind =
-  | 'ternary-consequent'
-  | 'ternary-alternate'
-  | 'logical-and'
-  | 'logical-or'
-  | 'logical-nullish';
+const EXPRESSION_BRANCH_KINDS = [
+  'ternary-consequent',
+  'ternary-alternate',
+  'logical-and',
+  'logical-or',
+  'logical-nullish',
+] as const;
+type ExpressionBranchKind = (typeof EXPRESSION_BRANCH_KINDS)[number];
 
-export type BranchKind =
-  StatementInsertKind | 'if-implicit-else' | ExpressionBranchKind;
+/** All supported control-flow Branch kinds emitted by `instrument()`. */
+export const BRANCH_KINDS = [
+  ...STATEMENT_INSERT_KINDS,
+  'if-implicit-else',
+  ...EXPRESSION_BRANCH_KINDS,
+] as const;
+
+export type BranchKind = (typeof BRANCH_KINDS)[number];
 
 /** Metadata for a single instrumented branch point. */
 export interface Probe {

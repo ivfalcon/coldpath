@@ -6,6 +6,14 @@ import type { Expression } from 'oxc-parser';
 import type { BranchKind } from './instrument.ts';
 
 const BRANCH_HASH_LENGTH = 16;
+const BRANCH_HASH_PATTERN = new RegExp(
+  `^[0-9a-f]{${String(BRANCH_HASH_LENGTH)}}$`,
+);
+
+/** Returns `true` if `value` is a valid 16-character lowercase hex Branch Hash. */
+export function isValidBranchHash(value: string): boolean {
+  return BRANCH_HASH_PATTERN.test(value);
+}
 
 const IGNORED_AST_KEYS = new Set(['start', 'end', 'loc', 'range']);
 /**
@@ -95,9 +103,7 @@ function normalizeFilePath(filePath: string): string {
 
 /** Condition AST passed to {@link BranchHasher.nextHash}. */
 export type BranchCondition =
-  | Expression
-  | readonly [Expression, Expression | null]
-  | null;
+  Expression | readonly [Expression, Expression | null] | null;
 
 export interface BranchHasher {
   /**
