@@ -221,4 +221,62 @@ describe('decodeBitset()', () => {
       });
     });
   });
+
+  describe('when allowShorter is true and fewer bytes were sent than ceil(probeCount / 8)', () => {
+    test('should zero-pad trailing unset bytes and preserve recorded hits', () => {
+      const partialBitset = createBitset(8);
+      recordHit(partialBitset, 0);
+      recordHit(partialBitset, 5);
+      const partialEncoded = encodeBitset(partialBitset);
+
+      const paddedFromPartial = decodeBitset(partialEncoded, 20, {
+        allowShorter: true,
+      });
+      expect(paddedFromPartial).toEqual({
+        ok: true,
+        value: new Uint8Array([0b0010_0001, 0, 0]),
+      });
+
+      const paddedFromEmpty = decodeBitset('', 17, { allowShorter: true });
+      expect(paddedFromEmpty).toEqual({
+        ok: true,
+        value: new Uint8Array([0, 0, 0]),
+      });
+
+      expect(decodeBitset('', 0, { allowShorter: true })).toEqual({
+        ok: true,
+        value: new Uint8Array(0),
+      });
+    });
+  });
+
+  describe('when allowShorter is true and the encoded payload is malformed or out of bounds', () => {
+    test('should still return invalid-bitset', () => {
+      const bit9SetFor9Probes = encodeBitset(
+        new Uint8Array([0b0000_0000, 0b0000_0010]),
+      );
+      const twoBytesFor8Probes = encodeBitset(new Uint8Array([0x01, 0x00]));
+
+      // Invalid Base64url length (mod 4 === 1), non-canonical trailing bits ('AR'),
+      // invalid alphabet/padding, longer than expected, and spare trailing bits.
+      const invalidCases: ReadonlyArray<readonly [string, number]> = [
+        ['A', 16],
+        ['AR', 16],
+        ['+w', 16],
+        ['AQ==', 24],
+        ['AA', 0],
+        [twoBytesFor8Probes, 8],
+        [bit9SetFor9Probes, 9],
+      ];
+
+      for (const [encoded, probeCount] of invalidCases) {
+        expect(
+          decodeBitset(encoded, probeCount, { allowShorter: true }),
+        ).toEqual({
+          ok: false,
+          reason: 'invalid-bitset',
+        });
+      }
+    });
+  });
 });
