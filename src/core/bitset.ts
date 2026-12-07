@@ -2,6 +2,15 @@ export type DecodeBitsetResult =
   | { readonly ok: true; readonly value: Uint8Array }
   | { readonly ok: false; readonly reason: 'invalid-bitset' };
 
+export interface DecodeBitsetOptions {
+  /**
+   * When `true`, accepts shorter canonical Base64url bitsets emitted by dynamic
+   * environments and zero-pads trailing unset bytes to `ceil(probeCount / 8)`.
+   * Defaults to `false` (exact byte length required).
+   */
+  readonly allowShorter?: boolean;
+}
+
 function isValidProbeCount(probeCount: number): boolean {
   return Number.isSafeInteger(probeCount) && probeCount >= 0;
 }
@@ -91,21 +100,23 @@ const INVALID_BITSET: DecodeBitsetResult = {
 export function decodeBitset(
   encoded: string,
   probeCount: number,
+  options?: DecodeBitsetOptions,
 ): DecodeBitsetResult {
   if (!isValidProbeCount(probeCount)) {
     return INVALID_BITSET;
   }
 
+  const allowShorter = options?.allowShorter ?? false;
   const expectedBytes = byteLengthFor(probeCount);
   const expectedEncodedLength = Math.ceil((expectedBytes * 4) / 3);
-  if (
-    encoded.length !== expectedEncodedLength ||
-    !BASE64URL_PATTERN.test(encoded)
-  ) {
+  const hasValidLength = allowShorter
+    ? encoded.length <= expectedEncodedLength && encoded.length % 4 !== 1
+    : encoded.length === expectedEncodedLength;
+  if (!hasValidLength || !BASE64URL_PATTERN.test(encoded)) {
     return INVALID_BITSET;
   }
-  if (expectedBytes === 0) {
-    return { ok: true, value: new Uint8Array(0) };
+  if (encoded.length === 0) {
+    return { ok: true, value: new Uint8Array(expectedBytes) };
   }
 
   const standardBase64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
@@ -124,11 +135,17 @@ export function decodeBitset(
   }
 
   const usedBitsInLastByte = probeCount & 7;
-  if (usedBitsInLastByte !== 0) {
+  if (bytes.length === expectedBytes && usedBitsInLastByte !== 0) {
     const lastByte = bytes[bytes.length - 1];
     if (lastByte === undefined || lastByte >> usedBitsInLastByte !== 0) {
       return INVALID_BITSET;
     }
+  }
+
+  if (bytes.length < expectedBytes) {
+    const paddedBytes = new Uint8Array(expectedBytes);
+    paddedBytes.set(bytes);
+    return { ok: true, value: paddedBytes };
   }
 
   return { ok: true, value: bytes };
