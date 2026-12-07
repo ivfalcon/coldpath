@@ -2,19 +2,40 @@ import MagicString from 'magic-string';
 import {
   parseSync,
   visitorKeys,
+  type CatchClause,
+  type ConditionalExpression,
+  type Expression,
   type IfStatement,
+  type LogicalExpression,
   type OxcError,
   type Program,
   type Statement,
+  type SwitchCase,
 } from 'oxc-parser';
 
-export type BranchKind = 'if-consequent' | 'if-alternate' | 'if-implicit-else';
+type IfBranchKind = 'if-consequent' | 'if-alternate';
 
+type StatementInsertKind =
+  IfBranchKind | 'switch-case' | 'switch-default' | 'catch';
+
+type ExpressionBranchKind =
+  | 'ternary-consequent'
+  | 'ternary-alternate'
+  | 'logical-and'
+  | 'logical-or'
+  | 'logical-nullish';
+
+export type BranchKind =
+  StatementInsertKind | 'if-implicit-else' | ExpressionBranchKind;
+
+/** Metadata for a single instrumented branch point. */
 export interface Probe {
   readonly probeId: number;
   readonly kind: BranchKind;
   readonly filePath: string;
+  /** 1-based line number in the original source. */
   readonly line: number;
+  /** 0-based column offset in the original source. */
   readonly column: number;
 }
 
@@ -32,7 +53,12 @@ export interface ParseError {
 }
 
 export interface InstrumentOptions {
+  /** First `probeId` to assign. Defaults to `0`; must be a non-negative safe integer. */
   readonly startProbeId?: number;
+  /**
+   * Module specifier for the injected `import { __cp }` statement.
+   * Defaults to `'coldpath/runtime'`. Pass `false` to omit the import.
+   */
   readonly runtimeImport?: string | false;
 }
 
@@ -52,30 +78,48 @@ export type InstrumentResult =
 
 type BranchSite =
   | {
-      readonly kind: 'if-consequent' | 'if-alternate';
-      readonly patch: 'insert-in-block';
-      readonly openBraceEnd: number;
+      readonly kind: StatementInsertKind;
+      readonly patch: 'insert-statement';
+      readonly patchOffset: number;
       readonly locOffset: number;
     }
   | {
-      readonly kind: 'if-consequent' | 'if-alternate';
+      readonly kind: IfBranchKind;
       readonly patch: 'wrap-statement';
-      readonly start: number;
+      readonly patchOffset: number;
       readonly locOffset: number;
     }
   | {
       readonly kind: 'if-implicit-else';
       readonly patch: 'append-implicit-else';
-      readonly insertAt: number;
+      readonly patchOffset: number;
+      readonly locOffset: number;
+    }
+  | {
+      readonly kind: ExpressionBranchKind;
+      readonly patch: 'wrap-expression';
+      readonly patchOffset: number;
       readonly locOffset: number;
     };
 
 type PatchStep =
   | { readonly step: 'probe'; readonly site: BranchSite }
-  | { readonly step: 'close-wrap'; readonly offset: number };
+  | {
+      readonly step: 'close-wrap';
+      readonly wrap: 'statement' | 'expression';
+      readonly offset: number;
+    };
 
 const DEFAULT_RUNTIME_IMPORT = 'coldpath/runtime';
 const LF_CHAR_CODE = 10;
+const LOGICAL_BRANCH_KIND = {
+  '&&': 'logical-and',
+  '||': 'logical-or',
+  '??': 'logical-nullish',
+} as const satisfies Record<
+  LogicalExpression['operator'],
+  ExpressionBranchKind
+>;
 
 interface AstNode {
   readonly type: string;
@@ -93,6 +137,24 @@ function isAstNode(value: unknown): value is AstNode {
 
 function isIfStatement(value: unknown): value is IfStatement {
   return isAstNode(value) && value.type === 'IfStatement';
+}
+
+function isSwitchCase(value: unknown): value is SwitchCase {
+  return isAstNode(value) && value.type === 'SwitchCase';
+}
+
+function isCatchClause(value: unknown): value is CatchClause {
+  return isAstNode(value) && value.type === 'CatchClause';
+}
+
+function isConditionalExpression(
+  value: unknown,
+): value is ConditionalExpression {
+  return isAstNode(value) && value.type === 'ConditionalExpression';
+}
+
+function isLogicalExpression(value: unknown): value is LogicalExpression {
+  return isAstNode(value) && value.type === 'LogicalExpression';
 }
 
 function buildLineStarts(code: string): number[] {
@@ -144,21 +206,21 @@ function toParseErrors(
 
 function collectBranchStatement(
   statement: Statement,
-  kind: 'if-consequent' | 'if-alternate',
+  kind: IfBranchKind,
   steps: PatchStep[],
 ): void {
   const isBlock = statement.type === 'BlockStatement';
   const site: BranchSite = isBlock
     ? {
         kind,
-        patch: 'insert-in-block',
-        openBraceEnd: statement.start + 1,
+        patch: 'insert-statement',
+        patchOffset: statement.start + 1,
         locOffset: statement.start,
       }
     : {
         kind,
         patch: 'wrap-statement',
-        start: statement.start,
+        patchOffset: statement.start,
         locOffset: statement.start,
       };
 
@@ -167,7 +229,11 @@ function collectBranchStatement(
   if (!isBlock) {
     // Emit closing brace in post-order so nested braceless ifs sharing the same
     // end offset close their inner implicit-else before the outer block closes.
-    steps.push({ step: 'close-wrap', offset: statement.end });
+    steps.push({
+      step: 'close-wrap',
+      wrap: 'statement',
+      offset: statement.end,
+    });
   }
 }
 
@@ -181,7 +247,7 @@ function walkIfStatement(node: IfStatement, steps: PatchStep[]): void {
       site: {
         kind: 'if-implicit-else',
         patch: 'append-implicit-else',
-        insertAt: node.consequent.end,
+        patchOffset: node.consequent.end,
         locOffset: node.start,
       },
     });
@@ -196,9 +262,107 @@ function walkIfStatement(node: IfStatement, steps: PatchStep[]): void {
   collectBranchStatement(node.alternate, 'if-alternate', steps);
 }
 
+function walkSwitchCase(node: SwitchCase, steps: PatchStep[]): void {
+  if (node.test !== null) {
+    walkNode(node.test, steps);
+  }
+
+  const firstStatement = node.consequent[0];
+  steps.push({
+    step: 'probe',
+    site: {
+      kind: node.test === null ? 'switch-default' : 'switch-case',
+      patch: 'insert-statement',
+      patchOffset:
+        firstStatement !== undefined ? firstStatement.start : node.end,
+      locOffset: node.start,
+    },
+  });
+
+  for (const statement of node.consequent) {
+    walkNode(statement, steps);
+  }
+}
+
+function walkCatchClause(node: CatchClause, steps: PatchStep[]): void {
+  steps.push({
+    step: 'probe',
+    site: {
+      kind: 'catch',
+      patch: 'insert-statement',
+      patchOffset: node.body.start + 1,
+      locOffset: node.start,
+    },
+  });
+
+  if (node.param !== null) {
+    walkNode(node.param, steps);
+  }
+  walkNode(node.body, steps);
+}
+
+function collectBranchExpression(
+  expression: Expression,
+  kind: ExpressionBranchKind,
+  steps: PatchStep[],
+): void {
+  steps.push({
+    step: 'probe',
+    site: {
+      kind,
+      patch: 'wrap-expression',
+      patchOffset: expression.start,
+      locOffset: expression.start,
+    },
+  });
+  walkNode(expression, steps);
+  steps.push({
+    step: 'close-wrap',
+    wrap: 'expression',
+    offset: expression.end,
+  });
+}
+
+function walkConditionalExpression(
+  node: ConditionalExpression,
+  steps: PatchStep[],
+): void {
+  walkNode(node.test, steps);
+  collectBranchExpression(node.consequent, 'ternary-consequent', steps);
+  collectBranchExpression(node.alternate, 'ternary-alternate', steps);
+}
+
+function walkLogicalExpression(
+  node: LogicalExpression,
+  steps: PatchStep[],
+): void {
+  walkNode(node.left, steps);
+  collectBranchExpression(
+    node.right,
+    LOGICAL_BRANCH_KIND[node.operator],
+    steps,
+  );
+}
+
 function walkNode(node: unknown, steps: PatchStep[]): void {
   if (isIfStatement(node)) {
     walkIfStatement(node, steps);
+    return;
+  }
+  if (isSwitchCase(node)) {
+    walkSwitchCase(node, steps);
+    return;
+  }
+  if (isCatchClause(node)) {
+    walkCatchClause(node, steps);
+    return;
+  }
+  if (isConditionalExpression(node)) {
+    walkConditionalExpression(node, steps);
+    return;
+  }
+  if (isLogicalExpression(node)) {
+    walkLogicalExpression(node, steps);
     return;
   }
 
@@ -244,21 +408,29 @@ function collectPatchSteps(program: Program): PatchStep[] {
   return steps;
 }
 
+const CLOSE_WRAP_TEXT = {
+  statement: ' }',
+  expression: ')',
+} as const;
+
 function applyBranchPatch(
   magicString: MagicString,
   site: BranchSite,
   probeId: number,
 ): void {
-  const probeCall = `__cp(${String(probeId)});`;
+  const probeCall = `__cp(${String(probeId)})`;
   switch (site.patch) {
-    case 'insert-in-block':
-      magicString.appendLeft(site.openBraceEnd, ` ${probeCall}`);
+    case 'insert-statement':
+      magicString.appendLeft(site.patchOffset, ` ${probeCall}; `);
       return;
     case 'wrap-statement':
-      magicString.appendLeft(site.start, `{ ${probeCall} `);
+      magicString.appendLeft(site.patchOffset, `{ ${probeCall}; `);
       return;
     case 'append-implicit-else':
-      magicString.appendLeft(site.insertAt, ` else { ${probeCall} }`);
+      magicString.appendLeft(site.patchOffset, ` else { ${probeCall}; }`);
+      return;
+    case 'wrap-expression':
+      magicString.appendLeft(site.patchOffset, `(${probeCall}, `);
       return;
   }
 }
@@ -278,7 +450,7 @@ function applyPatches(
 
   for (const step of steps) {
     if (step.step === 'close-wrap') {
-      magicString.appendLeft(step.offset, ' }');
+      magicString.appendLeft(step.offset, CLOSE_WRAP_TEXT[step.wrap]);
       continue;
     }
 
@@ -336,6 +508,14 @@ function validateOptions(
   }
 }
 
+/**
+ * Instruments control-flow branches in JavaScript, TypeScript, or JSX source
+ * with `__cp(probeId)` calls and generates a v3 source map.
+ *
+ * Returns `{ ok: false, reason: 'parse-error', errors }` on invalid syntax,
+ * returns the original source untouched when no branches are present, and
+ * throws `RangeError` if `options` are invalid.
+ */
 export function instrument(
   code: string,
   filePath: string,
