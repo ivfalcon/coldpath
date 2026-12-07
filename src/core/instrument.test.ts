@@ -108,6 +108,7 @@ describe('instrument()', () => {
         expect(result.value.probes).toEqual([
           {
             probeId: 0,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'if-consequent',
             filePath: 'src/classify.js',
             line: 2,
@@ -115,6 +116,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 1,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'if-alternate',
             filePath: 'src/classify.js',
             line: 4,
@@ -151,6 +153,7 @@ describe('instrument()', () => {
         expect(result.value.probes).toEqual([
           {
             probeId: 0,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'if-consequent',
             filePath: 'src/pricing.js',
             line: 2,
@@ -158,6 +161,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 1,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'if-implicit-else',
             filePath: 'src/pricing.js',
             line: 2,
@@ -286,6 +290,7 @@ describe('instrument()', () => {
         expect(result.value.probes).toEqual([
           {
             probeId: 0,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'switch-case',
             filePath: 'src/status.js',
             line: 3,
@@ -293,6 +298,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 1,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'switch-case',
             filePath: 'src/status.js',
             line: 4,
@@ -300,6 +306,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 2,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'switch-case',
             filePath: 'src/status.js',
             line: 6,
@@ -307,6 +314,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 3,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'switch-default',
             filePath: 'src/status.js',
             line: 10,
@@ -415,6 +423,7 @@ describe('instrument()', () => {
         expect(result.value.probes).toEqual([
           {
             probeId: 0,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'catch',
             filePath: 'src/parse.js',
             line: 4,
@@ -422,6 +431,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 1,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'if-consequent',
             filePath: 'src/parse.js',
             line: 6,
@@ -429,6 +439,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 2,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'if-implicit-else',
             filePath: 'src/parse.js',
             line: 6,
@@ -436,6 +447,7 @@ describe('instrument()', () => {
           },
           {
             probeId: 3,
+            branchHash: expect.stringMatching(/^[0-9a-f]{16}$/) as unknown,
             kind: 'catch',
             filePath: 'src/parse.js',
             line: 10,
@@ -886,6 +898,264 @@ describe('instrument()', () => {
           lineNumber: 3,
           columnNumber: 5,
         });
+      }
+    });
+  });
+
+  describe('when computing structural branchHash values', () => {
+    test('should preserve exact 16-char hex branchHashes when unrelated lines, comments, or whitespace are added around branches', () => {
+      const original = [
+        'export function evaluate(status: string, isVip: boolean, fallback?: string) {',
+        '  if (isVip) {',
+        '    return "vip";',
+        '  }',
+        '  switch (status) {',
+        '    case "ok":',
+        '      return fallback ?? "default";',
+        '    default:',
+        '      try {',
+        '        return isVip ? "yes" : "no";',
+        '      } catch (err) {',
+        '        return String(err);',
+        '      }',
+        '  }',
+        '}',
+      ].join('\n');
+
+      const shifted = [
+        '// Unrelated header comment',
+        '',
+        'const UNRELATED_CONSTANT = 42;',
+        '',
+        'export function evaluate(status: string, isVip: boolean, fallback?: string) {',
+        '  // Comment before if',
+        '  if (isVip) {',
+        '    const label = "vip-updated-body";',
+        '    return label;',
+        '  }',
+        '',
+        '  switch (status) {',
+        '    case "ok":',
+        '      return fallback ?? "updated-default";',
+        '    default:',
+        '      try {',
+        '        return isVip ? "yes-updated" : "no-updated";',
+        '      } catch (renamedError) {',
+        '        return String(renamedError);',
+        '      }',
+        '  }',
+        '}',
+      ].join('\n');
+
+      const originalResult = instrument(original, 'src/evaluate.ts');
+      const shiftedResult = instrument(shifted, 'src/evaluate.ts');
+
+      expect(originalResult.ok).toBe(true);
+      expect(shiftedResult.ok).toBe(true);
+      if (originalResult.ok && shiftedResult.ok) {
+        const originalHashes = originalResult.value.probes.map(
+          (probe) => probe.branchHash,
+        );
+        const shiftedHashes = shiftedResult.value.probes.map(
+          (probe) => probe.branchHash,
+        );
+
+        expect(originalHashes.length).toBeGreaterThan(0);
+        for (const hash of originalHashes) {
+          expect(hash).toMatch(/^[0-9a-f]{16}$/);
+        }
+        expect(shiftedHashes).toEqual(originalHashes);
+      }
+    });
+
+    test('should distinguish identical conditions across lexical scopes and keep hashes stable when declarations are reordered', () => {
+      const alphaFn =
+        'function alpha(isVip: boolean) { if (isVip) { return 1; } }';
+      const betaFn =
+        'function beta(isVip: boolean) { if (isVip) { return 1; } }';
+      const arrowFn =
+        'const gamma = (isVip: boolean) => { if (isVip) { return 1; } };';
+      const funcExpr =
+        'const delta = function (isVip: boolean) { if (isVip) { return 1; } };';
+      const classDecl = [
+        'class Billing {',
+        '  run(isVip: boolean) { if (isVip) { return 1; } }',
+        '  get active() { if (isVip) { return 1; } }',
+        '  set active(isVip: boolean) { if (isVip) { return; } }',
+        '  static check(isVip: boolean) { if (isVip) { return 1; } }',
+        '  onSave = (isVip: boolean) => { if (isVip) { return 1; } };',
+        '}',
+      ].join('\n');
+      const objLiteral = [
+        'const handlers = {',
+        '  onClick(isVip: boolean) { if (isVip) { return 1; } },',
+        '  onHover: (isVip: boolean) => { if (isVip) { return 1; } },',
+        '};',
+      ].join('\n');
+      const withCallback = [
+        'function process(items: boolean[], isVip: boolean) {',
+        '  items.map(() => { if (isVip) { return 1; } });',
+        '  if (isVip) { return 2; }',
+        '}',
+      ].join('\n');
+
+      const orderA = [
+        alphaFn,
+        betaFn,
+        arrowFn,
+        funcExpr,
+        classDecl,
+        objLiteral,
+        withCallback,
+      ].join('\n');
+
+      const orderB = [
+        betaFn,
+        alphaFn,
+        funcExpr,
+        arrowFn,
+        classDecl,
+        objLiteral,
+        withCallback,
+      ].join('\n');
+
+      const resultA = instrument(orderA, 'src/scopes.ts');
+      const resultB = instrument(orderB, 'src/scopes.ts');
+
+      expect(resultA.ok).toBe(true);
+      expect(resultB.ok).toBe(true);
+      if (resultA.ok && resultB.ok) {
+        const consequentHashesA = resultA.value.probes
+          .filter((probe) => probe.kind === 'if-consequent')
+          .map((probe) => probe.branchHash);
+        const consequentHashesB = resultB.value.probes
+          .filter((probe) => probe.kind === 'if-consequent')
+          .map((probe) => probe.branchHash);
+
+        // 13 distinct lexical scopes (including callback vs enclosing `process`).
+        expect(consequentHashesA).toHaveLength(13);
+        expect(new Set(consequentHashesA).size).toBe(13);
+
+        // Swapping alpha/beta and arrowFn/funcExpr must preserve each scope's
+        // exact branchHash (proving scopePath, not siblingIndex, separates them).
+        expect(consequentHashesB[0]).toBe(consequentHashesA[1]);
+        expect(consequentHashesB[1]).toBe(consequentHashesA[0]);
+        expect(consequentHashesB[2]).toBe(consequentHashesA[3]);
+        expect(consequentHashesB[3]).toBe(consequentHashesA[2]);
+      }
+    });
+
+    test('should disambiguate identical sibling branches in the same scope deterministically via siblingIndex', () => {
+      const twoSiblings = [
+        'function check(isVip: boolean) {',
+        '  if (isVip) { log("first"); }',
+        '  if (isVip) { log("second"); }',
+        '}',
+      ].join('\n');
+
+      const withInterveningBranch = [
+        'function check(isVip: boolean, hasCoupon: boolean) {',
+        '  if (isVip) { log("first"); }',
+        '  if (hasCoupon) { log("coupon"); }',
+        '  if (isVip) { log("second"); }',
+        '}',
+      ].join('\n');
+
+      const resultA = instrument(twoSiblings, 'src/check.ts');
+      const resultB = instrument(withInterveningBranch, 'src/check.ts');
+
+      expect(resultA.ok).toBe(true);
+      expect(resultB.ok).toBe(true);
+      if (resultA.ok && resultB.ok) {
+        const aConsequents = resultA.value.probes
+          .filter((probe) => probe.kind === 'if-consequent')
+          .map((probe) => probe.branchHash);
+        const bConsequents = resultB.value.probes
+          .filter((probe) => probe.kind === 'if-consequent')
+          .map((probe) => probe.branchHash);
+
+        expect(aConsequents).toHaveLength(2);
+        expect(aConsequents[0]).not.toBe(aConsequents[1]);
+        // Removing or adding an unrelated branch between identical siblings
+        // must not shift their siblingIndex hashes.
+        expect(bConsequents[0]).toBe(aConsequents[0]);
+        expect(bConsequents[2]).toBe(aConsequents[1]);
+      }
+    });
+
+    test('should change branchHash on semantic condition or filePath changes while normalizing cosmetic condition formatting', () => {
+      const base =
+        'function gate(isVip: boolean, hasCard: boolean) { if (isVip && hasCard) { return 1; } }';
+      const compactWhitespace =
+        'function gate(isVip: boolean, hasCard: boolean) { if (isVip&&hasCard) { return 1; } }';
+      const withTypeAssertion =
+        'function gate(isVip: unknown, hasCard: boolean) { if ((isVip as boolean) && hasCard) { return 1; } }';
+      const semanticChange =
+        'function gate(isVip: boolean) { if (isVip) { return 1; } }';
+
+      const baseResult = instrument(base, 'src/gate.ts');
+      const compactResult = instrument(compactWhitespace, 'src/gate.ts');
+      const assertionResult = instrument(withTypeAssertion, 'src/gate.ts');
+      const semanticResult = instrument(semanticChange, 'src/gate.ts');
+      const differentFileResult = instrument(base, 'src/other-gate.ts');
+
+      expect(baseResult.ok).toBe(true);
+      expect(compactResult.ok).toBe(true);
+      expect(assertionResult.ok).toBe(true);
+      expect(semanticResult.ok).toBe(true);
+      expect(differentFileResult.ok).toBe(true);
+      if (
+        baseResult.ok &&
+        compactResult.ok &&
+        assertionResult.ok &&
+        semanticResult.ok &&
+        differentFileResult.ok
+      ) {
+        const findIfConsequentHash = (output: InstrumentOutput) =>
+          output.probes.find((probe) => probe.kind === 'if-consequent')
+            ?.branchHash;
+
+        const baseHash = findIfConsequentHash(baseResult.value);
+        const compactHash = findIfConsequentHash(compactResult.value);
+        const assertionHash = findIfConsequentHash(assertionResult.value);
+        const semanticHash = findIfConsequentHash(semanticResult.value);
+        const differentFileHash = findIfConsequentHash(
+          differentFileResult.value,
+        );
+
+        expect(baseHash).toMatch(/^[0-9a-f]{16}$/);
+        expect(compactHash).toBe(baseHash);
+        expect(assertionHash).toBe(baseHash);
+        expect(semanticHash).not.toBe(baseHash);
+        expect(differentFileHash).not.toBe(baseHash);
+      }
+    });
+
+    test('should include switch discriminant so separate switch statements keep stable hashes when reordered', () => {
+      const statusSwitch =
+        'switch (status) { case "ok": break; default: break; }';
+      const modeSwitch = 'switch (mode) { case "ok": break; default: break; }';
+
+      const orderA = `function run(status: string, mode: string) { ${statusSwitch} ${modeSwitch} }`;
+      const orderB = `function run(status: string, mode: string) { ${modeSwitch} ${statusSwitch} }`;
+
+      const resultA = instrument(orderA, 'src/switch.ts');
+      const resultB = instrument(orderB, 'src/switch.ts');
+
+      expect(resultA.ok).toBe(true);
+      expect(resultB.ok).toBe(true);
+      if (resultA.ok && resultB.ok) {
+        const hashesA = resultA.value.probes.map((probe) => probe.branchHash);
+        const hashesB = resultB.value.probes.map((probe) => probe.branchHash);
+
+        expect(new Set(hashesA).size).toBe(4);
+        // Swapping the two switches swaps their pairs of [case, default] hashes.
+        expect(hashesB).toEqual([
+          hashesA[2],
+          hashesA[3],
+          hashesA[0],
+          hashesA[1],
+        ]);
       }
     });
   });
