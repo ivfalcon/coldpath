@@ -11,7 +11,14 @@ import {
   type Program,
   type Statement,
   type SwitchCase,
+  type SwitchStatement,
 } from 'oxc-parser';
+
+import {
+  createBranchHasher,
+  TRANSPARENT_WRAPPER_TYPES,
+  type BranchHasher,
+} from './branch-hash.ts';
 
 type IfBranchKind = 'if-consequent' | 'if-alternate';
 
@@ -31,6 +38,8 @@ export type BranchKind =
 /** Metadata for a single instrumented branch point. */
 export interface Probe {
   readonly probeId: number;
+  /** Deterministic 16-character lowercase hex Branch Hash. */
+  readonly branchHash: string;
   readonly kind: BranchKind;
   readonly filePath: string;
   /** 1-based line number in the original source. */
@@ -79,24 +88,28 @@ export type InstrumentResult =
 type BranchSite =
   | {
       readonly kind: StatementInsertKind;
+      readonly branchHash: string;
       readonly patch: 'insert-statement';
       readonly patchOffset: number;
       readonly locOffset: number;
     }
   | {
       readonly kind: IfBranchKind;
+      readonly branchHash: string;
       readonly patch: 'wrap-statement';
       readonly patchOffset: number;
       readonly locOffset: number;
     }
   | {
       readonly kind: 'if-implicit-else';
+      readonly branchHash: string;
       readonly patch: 'append-implicit-else';
       readonly patchOffset: number;
       readonly locOffset: number;
     }
   | {
       readonly kind: ExpressionBranchKind;
+      readonly branchHash: string;
       readonly patch: 'wrap-expression';
       readonly patchOffset: number;
       readonly locOffset: number;
@@ -109,6 +122,12 @@ type PatchStep =
       readonly wrap: 'statement' | 'expression';
       readonly offset: number;
     };
+
+interface WalkContext {
+  readonly steps: PatchStep[];
+  readonly hasher: BranchHasher;
+  readonly scopeStack: string[];
+}
 
 const DEFAULT_RUNTIME_IMPORT = 'coldpath/runtime';
 const LF_CHAR_CODE = 10;
@@ -139,8 +158,8 @@ function isIfStatement(value: unknown): value is IfStatement {
   return isAstNode(value) && value.type === 'IfStatement';
 }
 
-function isSwitchCase(value: unknown): value is SwitchCase {
-  return isAstNode(value) && value.type === 'SwitchCase';
+function isSwitchStatement(value: unknown): value is SwitchStatement {
+  return isAstNode(value) && value.type === 'SwitchStatement';
 }
 
 function isCatchClause(value: unknown): value is CatchClause {
@@ -207,29 +226,33 @@ function toParseErrors(
 function collectBranchStatement(
   statement: Statement,
   kind: IfBranchKind,
-  steps: PatchStep[],
+  condition: Expression,
+  ctx: WalkContext,
 ): void {
   const isBlock = statement.type === 'BlockStatement';
+  const branchHash = ctx.hasher.nextHash(ctx.scopeStack, kind, condition);
   const site: BranchSite = isBlock
     ? {
         kind,
+        branchHash,
         patch: 'insert-statement',
         patchOffset: statement.start + 1,
         locOffset: statement.start,
       }
     : {
         kind,
+        branchHash,
         patch: 'wrap-statement',
         patchOffset: statement.start,
         locOffset: statement.start,
       };
 
-  steps.push({ step: 'probe', site });
-  walkNode(statement, steps);
+  ctx.steps.push({ step: 'probe', site });
+  walkNode(statement, ctx);
   if (!isBlock) {
     // Emit closing brace in post-order so nested braceless ifs sharing the same
     // end offset close their inner implicit-else before the outer block closes.
-    steps.push({
+    ctx.steps.push({
       step: 'close-wrap',
       wrap: 'statement',
       offset: statement.end,
@@ -237,15 +260,20 @@ function collectBranchStatement(
   }
 }
 
-function walkIfStatement(node: IfStatement, steps: PatchStep[]): void {
-  walkNode(node.test, steps);
-  collectBranchStatement(node.consequent, 'if-consequent', steps);
+function walkIfStatement(node: IfStatement, ctx: WalkContext): void {
+  walkNode(node.test, ctx);
+  collectBranchStatement(node.consequent, 'if-consequent', node.test, ctx);
 
   if (node.alternate === null) {
-    steps.push({
+    ctx.steps.push({
       step: 'probe',
       site: {
         kind: 'if-implicit-else',
+        branchHash: ctx.hasher.nextHash(
+          ctx.scopeStack,
+          'if-implicit-else',
+          node.test,
+        ),
         patch: 'append-implicit-else',
         patchOffset: node.consequent.end,
         locOffset: node.start,
@@ -255,23 +283,32 @@ function walkIfStatement(node: IfStatement, steps: PatchStep[]): void {
   }
 
   if (node.alternate.type === 'IfStatement') {
-    walkIfStatement(node.alternate, steps);
+    walkIfStatement(node.alternate, ctx);
     return;
   }
 
-  collectBranchStatement(node.alternate, 'if-alternate', steps);
+  collectBranchStatement(node.alternate, 'if-alternate', node.test, ctx);
 }
 
-function walkSwitchCase(node: SwitchCase, steps: PatchStep[]): void {
+function walkSwitchCase(
+  node: SwitchCase,
+  discriminant: Expression,
+  ctx: WalkContext,
+): void {
   if (node.test !== null) {
-    walkNode(node.test, steps);
+    walkNode(node.test, ctx);
   }
 
+  const kind = node.test === null ? 'switch-default' : 'switch-case';
   const firstStatement = node.consequent[0];
-  steps.push({
+  ctx.steps.push({
     step: 'probe',
     site: {
-      kind: node.test === null ? 'switch-default' : 'switch-case',
+      kind,
+      branchHash: ctx.hasher.nextHash(ctx.scopeStack, kind, [
+        discriminant,
+        node.test,
+      ]),
       patch: 'insert-statement',
       patchOffset:
         firstStatement !== undefined ? firstStatement.start : node.end,
@@ -280,15 +317,23 @@ function walkSwitchCase(node: SwitchCase, steps: PatchStep[]): void {
   });
 
   for (const statement of node.consequent) {
-    walkNode(statement, steps);
+    walkNode(statement, ctx);
   }
 }
 
-function walkCatchClause(node: CatchClause, steps: PatchStep[]): void {
-  steps.push({
+function walkSwitchStatement(node: SwitchStatement, ctx: WalkContext): void {
+  walkNode(node.discriminant, ctx);
+  for (const switchCase of node.cases) {
+    walkSwitchCase(switchCase, node.discriminant, ctx);
+  }
+}
+
+function walkCatchClause(node: CatchClause, ctx: WalkContext): void {
+  ctx.steps.push({
     step: 'probe',
     site: {
       kind: 'catch',
+      branchHash: ctx.hasher.nextHash(ctx.scopeStack, 'catch', null),
       patch: 'insert-statement',
       patchOffset: node.body.start + 1,
       locOffset: node.start,
@@ -296,27 +341,29 @@ function walkCatchClause(node: CatchClause, steps: PatchStep[]): void {
   });
 
   if (node.param !== null) {
-    walkNode(node.param, steps);
+    walkNode(node.param, ctx);
   }
-  walkNode(node.body, steps);
+  walkNode(node.body, ctx);
 }
 
 function collectBranchExpression(
   expression: Expression,
   kind: ExpressionBranchKind,
-  steps: PatchStep[],
+  condition: Expression,
+  ctx: WalkContext,
 ): void {
-  steps.push({
+  ctx.steps.push({
     step: 'probe',
     site: {
       kind,
+      branchHash: ctx.hasher.nextHash(ctx.scopeStack, kind, condition),
       patch: 'wrap-expression',
       patchOffset: expression.start,
       locOffset: expression.start,
     },
   });
-  walkNode(expression, steps);
-  steps.push({
+  walkNode(expression, ctx);
+  ctx.steps.push({
     step: 'close-wrap',
     wrap: 'expression',
     offset: expression.end,
@@ -325,44 +372,136 @@ function collectBranchExpression(
 
 function walkConditionalExpression(
   node: ConditionalExpression,
-  steps: PatchStep[],
+  ctx: WalkContext,
 ): void {
-  walkNode(node.test, steps);
-  collectBranchExpression(node.consequent, 'ternary-consequent', steps);
-  collectBranchExpression(node.alternate, 'ternary-alternate', steps);
+  walkNode(node.test, ctx);
+  collectBranchExpression(
+    node.consequent,
+    'ternary-consequent',
+    node.test,
+    ctx,
+  );
+  collectBranchExpression(node.alternate, 'ternary-alternate', node.test, ctx);
 }
 
 function walkLogicalExpression(
   node: LogicalExpression,
-  steps: PatchStep[],
+  ctx: WalkContext,
 ): void {
-  walkNode(node.left, steps);
+  walkNode(node.left, ctx);
   collectBranchExpression(
     node.right,
     LOGICAL_BRANCH_KIND[node.operator],
-    steps,
+    node.left,
+    ctx,
   );
 }
 
-function walkNode(node: unknown, steps: PatchStep[]): void {
-  if (isIfStatement(node)) {
-    walkIfStatement(node, steps);
+const SCOPE_NODE_TYPES = new Set([
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+  'ClassDeclaration',
+  'ClassExpression',
+]);
+
+function readIdentifierName(node: unknown): string | undefined {
+  if (
+    isAstNode(node) &&
+    node.type === 'Identifier' &&
+    typeof node['name'] === 'string'
+  ) {
+    return node['name'];
+  }
+  return undefined;
+}
+
+function formatKeyName(key: unknown, computed: boolean): string {
+  if (computed) {
+    return '<computed>';
+  }
+  const ident = readIdentifierName(key);
+  if (ident !== undefined) {
+    return ident;
+  }
+  if (
+    isAstNode(key) &&
+    key.type === 'PrivateIdentifier' &&
+    typeof key['name'] === 'string'
+  ) {
+    return `#${key['name']}`;
+  }
+  if (isAstNode(key) && key.type === 'Literal') {
+    const literalValue = key['value'];
+    if (
+      typeof literalValue === 'string' ||
+      typeof literalValue === 'number' ||
+      typeof literalValue === 'bigint' ||
+      typeof literalValue === 'boolean'
+    ) {
+      return String(literalValue);
+    }
+  }
+  return '<computed>';
+}
+
+function resolveMemberScopeName(node: AstNode): string {
+  const computed = node['computed'] === true;
+  const baseName = formatKeyName(node['key'], computed);
+  const kind = node['kind'];
+  const kindPrefix = kind === 'get' || kind === 'set' ? `${kind}:` : '';
+  const staticPrefix = node['static'] === true ? 'static:' : '';
+  return `${staticPrefix}${kindPrefix}${baseName}`;
+}
+
+function walkChildren(
+  node: AstNode,
+  ctx: WalkContext,
+  namedChildKey?: string,
+  inferredScopeName?: string,
+): void {
+  const keys = visitorKeys[node.type];
+  if (keys === undefined) {
     return;
   }
-  if (isSwitchCase(node)) {
-    walkSwitchCase(node, steps);
+
+  for (const key of keys) {
+    const childScopeName =
+      key === namedChildKey ? inferredScopeName : undefined;
+    const child = node[key];
+    if (Array.isArray(child)) {
+      for (const item of child) {
+        walkNode(item, ctx, childScopeName);
+      }
+    } else {
+      walkNode(child, ctx, childScopeName);
+    }
+  }
+}
+
+function walkNode(
+  node: unknown,
+  ctx: WalkContext,
+  inferredScopeName?: string,
+): void {
+  if (isIfStatement(node)) {
+    walkIfStatement(node, ctx);
+    return;
+  }
+  if (isSwitchStatement(node)) {
+    walkSwitchStatement(node, ctx);
     return;
   }
   if (isCatchClause(node)) {
-    walkCatchClause(node, steps);
+    walkCatchClause(node, ctx);
     return;
   }
   if (isConditionalExpression(node)) {
-    walkConditionalExpression(node, steps);
+    walkConditionalExpression(node, ctx);
     return;
   }
   if (isLogicalExpression(node)) {
-    walkLogicalExpression(node, steps);
+    walkLogicalExpression(node, ctx);
     return;
   }
 
@@ -370,21 +509,40 @@ function walkNode(node: unknown, steps: PatchStep[]): void {
     return;
   }
 
-  const keys = visitorKeys[node.type];
-  if (keys === undefined) {
+  if (SCOPE_NODE_TYPES.has(node.type)) {
+    const scopeName =
+      readIdentifierName(node['id']) ?? inferredScopeName ?? '<anonymous>';
+    ctx.scopeStack.push(scopeName);
+    walkChildren(node, ctx);
+    ctx.scopeStack.pop();
     return;
   }
 
-  for (const key of keys) {
-    const child = node[key];
-    if (Array.isArray(child)) {
-      for (const item of child) {
-        walkNode(item, steps);
-      }
-    } else {
-      walkNode(child, steps);
-    }
+  if (TRANSPARENT_WRAPPER_TYPES.has(node.type)) {
+    walkChildren(node, ctx, 'expression', inferredScopeName);
+    return;
   }
+
+  if (node.type === 'VariableDeclarator') {
+    walkChildren(node, ctx, 'init', readIdentifierName(node['id']));
+    return;
+  }
+
+  if (
+    node.type === 'MethodDefinition' ||
+    node.type === 'PropertyDefinition' ||
+    node.type === 'Property'
+  ) {
+    walkChildren(node, ctx, 'value', resolveMemberScopeName(node));
+    return;
+  }
+
+  if (node.type === 'ExportDefaultDeclaration') {
+    walkChildren(node, ctx, 'declaration', 'default');
+    return;
+  }
+
+  walkChildren(node, ctx);
 }
 
 function findRuntimeImportOffset(program: Program): number {
@@ -402,10 +560,14 @@ function findRuntimeImportOffset(program: Program): number {
   return insertAt;
 }
 
-function collectPatchSteps(program: Program): PatchStep[] {
-  const steps: PatchStep[] = [];
-  walkNode(program, steps);
-  return steps;
+function collectPatchSteps(program: Program, filePath: string): PatchStep[] {
+  const ctx: WalkContext = {
+    steps: [],
+    hasher: createBranchHasher(filePath),
+    scopeStack: [],
+  };
+  walkNode(program, ctx);
+  return ctx.steps;
 }
 
 const CLOSE_WRAP_TEXT = {
@@ -459,6 +621,7 @@ function applyPatches(
     const { line, column } = offsetToLocation(lineStarts, step.site.locOffset);
     probes.push({
       probeId,
+      branchHash: step.site.branchHash,
       kind: step.site.kind,
       filePath,
       line,
@@ -534,7 +697,7 @@ export function instrument(
     };
   }
 
-  const steps = collectPatchSteps(parsed.program);
+  const steps = collectPatchSteps(parsed.program, filePath);
   if (steps.length === 0) {
     return {
       ok: true,
