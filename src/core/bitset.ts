@@ -10,6 +10,10 @@ function byteLengthFor(probeCount: number): number {
   return Math.ceil(probeCount / 8);
 }
 
+/**
+ * Allocates a zeroed bitset of `ceil(probeCount / 8)` bytes.
+ * Throws `RangeError` if `probeCount` is not a non-negative safe integer.
+ */
 export function createBitset(probeCount: number): Uint8Array {
   if (!isValidProbeCount(probeCount)) {
     throw new RangeError(
@@ -25,6 +29,10 @@ function isValidProbeId(bitset: Uint8Array, probeId: number): boolean {
   );
 }
 
+/**
+ * Marks `probeId` as hit in `bitset`.
+ * Out-of-range, negative, fractional, or non-finite IDs are ignored without throwing.
+ */
 export function recordHit(bitset: Uint8Array, probeId: number): void {
   if (!isValidProbeId(bitset, probeId)) {
     return;
@@ -37,6 +45,10 @@ export function recordHit(bitset: Uint8Array, probeId: number): void {
   bitset[byteIndex] = current | (1 << (probeId & 7));
 }
 
+/**
+ * Returns `true` if `probeId` is marked as hit in `bitset`, or `false` if unset
+ * or if `probeId` is out of range, negative, fractional, or non-finite.
+ */
 export function hasHit(bitset: Uint8Array, probeId: number): boolean {
   if (!isValidProbeId(bitset, probeId)) {
     return false;
@@ -49,6 +61,7 @@ export function hasHit(bitset: Uint8Array, probeId: number): boolean {
   return (current & (1 << (probeId & 7))) !== 0;
 }
 
+/** Encodes `bitset` as an unpadded Base64url string (`-` and `_`, no `=`). */
 export function encodeBitset(bitset: Uint8Array): string {
   if (bitset.length === 0) {
     return '';
@@ -69,6 +82,12 @@ const INVALID_BITSET: DecodeBitsetResult = {
   reason: 'invalid-bitset',
 };
 
+/**
+ * Decodes an unpadded Base64url bitset for `probeCount` probes.
+ * Never throws; returns `{ ok: false, reason: 'invalid-bitset' }` when `probeCount`
+ * is invalid, the length or alphabet does not match, trailing Base64url bits are
+ * non-canonical, or spare bits past `probeCount` are non-zero.
+ */
 export function decodeBitset(
   encoded: string,
   probeCount: number,
