@@ -101,6 +101,27 @@
             Each Flush carries the cumulative Base64url bitset, Build ID, and
             optional Tenant label.
           </p>
+          <div class="form">
+            <label class="checkbox-field">
+              <input id="collector-enabled-checkbox" type="checkbox" />
+              <span>
+                Send Flushes to local Collector (<code
+                  >pnpm playground:collector</code
+                >)
+              </span>
+            </label>
+            <label class="field">
+              <span>Collector Flush Endpoint</span>
+              <input
+                id="collector-url-input"
+                type="url"
+                value="http://127.0.0.1:4100/api/flushes"
+              />
+            </label>
+            <div class="quote-box" id="collector-status" role="status">
+              Local Collector forwarding is off.
+            </div>
+          </div>
           <div id="status-banner" class="banner hidden" role="status"></div>
           <ol id="flush-log" class="flush-log">
             <li class="empty-state">
