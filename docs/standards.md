@@ -53,3 +53,4 @@ Distilled design, TypeScript, runtime, error-handling, and readability rules for
 - **Comments explain why**: write concise comments only for non-obvious invariants, edge cases, or defensive guards. When an explanation feels puzzling, simplify the behaviour instead.
 - **Zero leftovers**: remove unused constants, superseded shims, and orphaned tests in the same change that obsoletes them.
 - **Exact docs**: state precisely what the current code does in the code's exact terms, linking concepts to the abstractions behind them.
+- **Human-friendly docs**: structure user documentation by Diátaxis role (how-to guides, conceptual explanations, factual reference), lead with why before how, write in active peer-level English without hype or filler, keep sections scannable and concise, and verify every snippet and command against the real build.

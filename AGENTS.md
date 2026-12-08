@@ -8,11 +8,11 @@ Practice **strategic programming**: invest in clean design, **deep modules** (hi
 
 ## Workflow & Git
 
-- Deliver in small vertical slices tracked by GitHub Issues (`<type>/slice-N-...` branches matching the Conventional Commit type, PRs with `Closes #N`).
+- Deliver in small vertical slices tracked by GitHub Issues and link PRs with `Closes #N`.
 - Keep a linear history: rebase branches onto `main` and use rebase-and-merge (no merge commits).
-- Before implementing any core module or non-trivial vertical slice, run the **program-design** gate (Design It Twice, bodyless types/signatures, call-stack tree, and least-confident decisions) and wait for approval.
+- Before implementing any core module or non-trivial vertical slice, propose the public types/signatures, module boundaries, and key design trade-offs first and wait for approval.
 - Use **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, with optional scope like `feat(core):`).
-- Keep `AGENTS.md` and `docs/` strictly accurate to the current repository state in the code's exact terms; update them in the same change as code evolves.
+- Keep `README.md`, `AGENTS.md`, `GLOSSARY.md`, and `docs/` strictly accurate to the current repository state in the code's exact terms; update them in the same change as code evolves.
 
 ## Dependencies
 
@@ -22,7 +22,7 @@ Practice **strategic programming**: invest in clean design, **deep modules** (hi
 
 Read these before acting on the matching task:
 
-- **Understanding product scope, differentiators, planned module architecture, or roadmap:** read `docs/vision.md`.
+- **Understanding product scope, user workflows, and public API:** read `README.md`, `docs/concepts.md`, and `docs/reference.md`.
 - **Designing modules, writing or reviewing TypeScript, interfaces, AST/runtime code, or async flows:** read `docs/standards.md` and apply every rule.
 - **Writing or reviewing tests:** read `docs/testing.md` and follow TDD (`red-green-refactor`).
 - **Using domain vocabulary or checking architectural decisions:** read `GLOSSARY.md` and `docs/adr/` (update them inline when new terms or hard-to-reverse trade-offs crystallize).
