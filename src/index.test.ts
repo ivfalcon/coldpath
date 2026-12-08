@@ -28,6 +28,10 @@ interface SubpathExportTarget {
 }
 
 interface PackageManifest {
+  readonly private?: boolean;
+  readonly license?: string;
+  readonly repository?: { readonly type?: string; readonly url?: string };
+  readonly bin?: Readonly<Record<string, string>>;
   readonly sideEffects?: boolean;
   readonly files?: readonly string[];
   readonly exports?: Readonly<Record<string, SubpathExportTarget>>;
@@ -93,8 +97,14 @@ describe('package exports', () => {
     test('should declare sideEffects-free dist exports for all 10 subpaths with matching ESM and d.ts artifacts', async () => {
       const pkg = await readPackageManifest();
 
+      expect(pkg.private).toBeUndefined();
+      expect(pkg.license).toBe('MIT');
+      expect(pkg.repository?.url).toBe(
+        'git+https://github.com/ivfalcon/coldpath.git',
+      );
+      expect(pkg.bin?.['coldpath']).toBe('./dist/cli.js');
       expect(pkg.sideEffects).toBe(false);
-      expect(pkg.files).toEqual(['dist']);
+      expect(pkg.files).toEqual(['dist', 'README.md', 'LICENSE']);
       expect(Object.keys(pkg.exports ?? {}).sort()).toEqual(
         Object.keys(EXPECTED_SUBPATH_EXPORTS).sort(),
       );
