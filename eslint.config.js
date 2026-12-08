@@ -5,7 +5,7 @@ import { importX } from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/'] },
+  { ignores: ['**/dist/', 'coverage/', '**/.coldpath/'] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
@@ -92,6 +92,27 @@ export default defineConfig(
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['tsdown.config.ts'],
+    rules: {
+      // Tooling configs are loaded through a default export.
+      'import-x/no-default-export': 'off',
+    },
+  },
+  {
+    files: ['playground/vite.config.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: './playground/tsconfig.node.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // Vite loads its config through a default export.
+      'import-x/no-default-export': 'off',
     },
   },
   {
