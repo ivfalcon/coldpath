@@ -73,7 +73,7 @@ Attaching an optional `tenant` tag (`{ tenant: 'client_42' }`) lets teams query 
 
 ---
 
-## 4. Planned Architecture
+## 4. Architecture
 
 `coldpath` ships as a **single npm `devDependency`** with clean subpath exports, avoiding multi-package workspace overhead while enforcing strict unidirectional dependencies across four deep modules under `src/`:
 
@@ -94,15 +94,15 @@ flowchart LR
 
 ### Module Responsibilities & Seams
 
-1. **`src/core/` (Pure TypeScript)**
-   - AST parsing, branch/outcome probe injection, source-map preservation (`magic-string`), structural `branchHash` generation, `manifest.json` schema, and pure bitset/history aggregation logic.
+1. **`src/core/` (Pure TypeScript — implemented)**
+   - AST parsing, branch/outcome probe injection, source-map preservation (`magic-string`), structural `branchHash` generation, `manifest.json` schema, and pure bitset primitives.
    - Zero Node filesystem, bundler, DOM, or HTTP dependencies.
-2. **`src/bundler/` (`unplugin` Adapters)**
+2. **`src/bundler/` (`unplugin` Adapters — implemented)**
    - Universal build integration exposing `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, and `coldpath/esbuild`.
    - Resolves `include`/`exclude` filters, injects build metadata (`__COLDPATH_BUILD_ID__` and `__COLDPATH_PROBE_COUNT__`) into emitted bundles, and emits `.coldpath/manifest.json` outside build output (plus a live `/__coldpath/manifest.json` endpoint in Vite dev mode).
-3. **`src/runtime/` (Zero-Dependency Runtime)**
+3. **`src/runtime/` (Zero-Dependency Runtime — implemented)**
    - Sub-kilobyte collector (`coldpath/runtime`) maintaining a `Uint8Array` bitset in memory, deduplicating hits in $O(1)$, sampling when configured, and flushing on lifecycle signals (`visibilitychange`, `pagehide`, process exit, or interval) through a pluggable `Transport` adapter.
-4. **`src/collector/` (Optional Self-Hosted Server, Store & CLI)**
+4. **`src/collector/` (Optional Self-Hosted Server, Store & CLI — planned, Slice 3)**
    - CLI (`npx coldpath dev` / `npx coldpath serve`) backed by Node's built-in `node:sqlite`.
    - Ingests manifests and hit payloads, aggregates bitsets and `lastSeenAt` timestamps by `branchHash` (and optional `tenant`), and serves a source-highlighted web report.
 

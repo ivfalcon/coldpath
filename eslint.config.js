@@ -36,6 +36,42 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/core/**/*.ts'],
+    ignores: ['src/core/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./)+(bundler|runtime|collector)(/|$)',
+              message:
+                'src/core/ must not depend on bundler, runtime, or collector modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/bundler/**/*.ts'],
+    ignores: ['src/bundler/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./)+(runtime|collector)(/|$)',
+              message:
+                'src/bundler/ must not depend on runtime or collector modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/runtime/**/*.ts'],
     ignores: ['src/runtime/**/*.test.ts'],
     rules: {
@@ -47,6 +83,11 @@ export default defineConfig(
               regex: '^[^.]',
               message:
                 'src/runtime/ must stay zero-dependency and browser-safe; only relative imports are allowed.',
+            },
+            {
+              regex: '^(\\.\\./)+(bundler|collector)(/|$)',
+              message:
+                'src/runtime/ must not depend on bundler or collector modules.',
             },
           ],
         },
