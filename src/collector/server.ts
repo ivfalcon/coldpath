@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 
 import { decodeBitset, hasHit } from '../core/bitset.ts';
 import { parseManifest, type Manifest } from '../core/manifest.ts';
+import { DEFAULT_DB_PATH, DEFAULT_HOST, DEFAULT_PORT } from './defaults.ts';
 import {
   buildFileReport,
   buildReport,
@@ -26,9 +27,7 @@ import {
 import { openCollectorStore, type CollectorStore } from './store.ts';
 import { loadViewerScript, VIEWER_CSS, VIEWER_HTML } from './viewer-assets.ts';
 
-export const DEFAULT_PORT = 4100;
-export const DEFAULT_HOST = '127.0.0.1';
-export const DEFAULT_DB_PATH = '.coldpath/coldpath.sqlite';
+export { DEFAULT_DB_PATH, DEFAULT_HOST, DEFAULT_PORT } from './defaults.ts';
 const DEFAULT_MAX_FLUSH_BYTES = 256 * 1024;
 const DEFAULT_MAX_MANIFEST_BYTES = 10 * 1024 * 1024;
 
