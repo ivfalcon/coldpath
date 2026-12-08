@@ -19,6 +19,11 @@ export default defineConfig(
   {
     plugins: { 'import-x': importX },
     rules: {
+      'no-void': 'error',
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { ignoreVoid: false },
+      ],
       'import-x/no-default-export': 'error',
       'import-x/order': [
         'error',

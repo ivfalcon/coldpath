@@ -180,7 +180,7 @@ function dispatchFlush(
   try {
     const result = transport(payload);
     if (result && typeof result.catch === 'function') {
-      void result.catch(onError);
+      result.catch(onError);
     }
   } catch {
     onError();
