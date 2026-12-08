@@ -24,6 +24,7 @@ import {
   type CorsOriginOption,
 } from './security.ts';
 import { openCollectorStore, type CollectorStore } from './store.ts';
+import { loadViewerScript, VIEWER_CSS, VIEWER_HTML } from './viewer-assets.ts';
 
 export const DEFAULT_PORT = 4100;
 export const DEFAULT_HOST = '127.0.0.1';
@@ -156,6 +157,20 @@ function sendJson(
     'content-length': String(Buffer.byteLength(payload)),
   });
   res.end(payload);
+}
+
+function sendStaticAsset(
+  res: ServerResponse,
+  contentType: string,
+  body: string,
+): void {
+  res.writeHead(200, {
+    ...SECURITY_HEADERS,
+    'content-type': contentType,
+    'content-length': String(Buffer.byteLength(body)),
+    'cache-control': 'no-cache',
+  });
+  res.end(body);
 }
 
 function collectHitProbeIds(bitset: Uint8Array, probeCount: number): number[] {
@@ -451,6 +466,22 @@ export async function createCollector(
         { ok: false, error: 'Unauthorized' },
         { ...corsHeaders, 'www-authenticate': 'Bearer' },
       );
+      return;
+    }
+
+    if (method === 'GET' && requestUrl.pathname === '/') {
+      sendStaticAsset(res, 'text/html; charset=utf-8', VIEWER_HTML);
+      return;
+    }
+
+    if (method === 'GET' && requestUrl.pathname === '/viewer.css') {
+      sendStaticAsset(res, 'text/css; charset=utf-8', VIEWER_CSS);
+      return;
+    }
+
+    if (method === 'GET' && requestUrl.pathname === '/viewer.js') {
+      const script = await loadViewerScript();
+      sendStaticAsset(res, 'text/javascript; charset=utf-8', script);
       return;
     }
 

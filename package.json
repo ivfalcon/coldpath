@@ -65,7 +65,7 @@
     "playground:collector": "node dist/cli.js dev --root playground",
     "playground:build": "pnpm --filter coldpath-playground build",
     "playground:preview": "pnpm --filter coldpath-playground preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p playground/tsconfig.json && tsc --noEmit -p playground/tsconfig.node.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.viewer.json && tsc --noEmit -p playground/tsconfig.json && tsc --noEmit -p playground/tsconfig.node.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -125,6 +125,16 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/collector/viewer/client.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: './tsconfig.viewer.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
     files: ['playground/vite.config.ts'],
     languageOptions: {
       parserOptions: {

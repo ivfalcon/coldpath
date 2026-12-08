@@ -717,4 +717,114 @@ describe('createCollector', () => {
       expect(authRes.status).toBe(200);
     });
   });
+
+  describe('when ranking files by actionable Cold Branches', () => {
+    test('should sort report files by matureColdBranches descending, then coldBranches descending, then filePath ascending', async () => {
+      let currentTime = BASE_TIME_MS;
+      const collector = await startCollector({ now: () => currentTime });
+
+      const matureB = instrument('if (b) { runB(); }', 'src/z-mature.ts', {
+        runtimeImport: false,
+      });
+      const matureA = instrument('if (a) { runA(); }', 'src/a-mature.ts', {
+        runtimeImport: false,
+        startProbeId: matureB.ok ? matureB.value.probes.length : 0,
+      });
+      if (!matureB.ok || !matureA.ok) {
+        throw new Error('Expected mature fixtures to instrument');
+      }
+
+      // Day 0: ingest build-1 with two files so their probes become mature after 7d.
+      collector.ingestManifest(
+        buildManifest([...matureB.value.probes, ...matureA.value.probes], {
+          buildId: 'build-1',
+        }),
+      );
+
+      // Day 10: ingest build-2 adding a brand-new file with more (but immature) cold branches.
+      currentTime = BASE_TIME_MS + 10 * DAY_MS;
+      const immatureMany = instrument(
+        'if (x) { one(); } if (y) { two(); } if (z) { three(); }',
+        'src/b-immature-many.ts',
+        {
+          runtimeImport: false,
+          startProbeId:
+            matureB.value.probes.length + matureA.value.probes.length,
+        },
+      );
+      if (!immatureMany.ok) {
+        throw new Error('Expected immature fixture to instrument');
+      }
+
+      collector.ingestManifest(
+        buildManifest(
+          [
+            ...matureB.value.probes,
+            ...matureA.value.probes,
+            ...immatureMany.value.probes,
+          ],
+          { buildId: 'build-2' },
+        ),
+      );
+
+      const reportRes = await fetch(`${collector.url}/api/report`);
+      expect(reportRes.status).toBe(200);
+      const report = (await reportRes.json()) as CollectorReport;
+
+      expect(report.files.map((file) => file.filePath)).toEqual([
+        'src/a-mature.ts',
+        'src/z-mature.ts',
+        'src/b-immature-many.ts',
+      ]);
+    });
+  });
+
+  describe('when serving the zero-dependency Web Viewer static assets', () => {
+    test('should serve GET /, /viewer.css, and /viewer.js with strict CSP and leak zero private data when apiKey is enabled', async () => {
+      const collector = await startCollector({
+        apiKey: 'viewer-secret-key',
+      });
+      const { manifest } = instrumentFixture(
+        'if (secretFlag) { chargeCard(); }',
+        'src/secret-billing.ts',
+        'build-confidential-99',
+      );
+      collector.ingestManifest(manifest);
+
+      const htmlRes = await fetch(`${collector.url}/`);
+      expect(htmlRes.status).toBe(200);
+      expect(htmlRes.headers.get('content-type')).toBe(
+        'text/html; charset=utf-8',
+      );
+      const csp = htmlRes.headers.get('content-security-policy') ?? '';
+      expect(csp).toContain("script-src 'self'");
+      expect(csp).toContain("style-src 'self'");
+      expect(csp).not.toContain('unsafe-inline');
+      const html = await htmlRes.text();
+      expect(html).toContain('href="/viewer.css"');
+      expect(html).toContain('src="/viewer.js"');
+      expect(html).not.toContain('src/secret-billing.ts');
+      expect(html).not.toContain('build-confidential-99');
+      expect(html).not.toContain('viewer-secret-key');
+
+      const cssRes = await fetch(`${collector.url}/viewer.css`);
+      expect(cssRes.status).toBe(200);
+      expect(cssRes.headers.get('content-type')).toBe(
+        'text/css; charset=utf-8',
+      );
+      const css = await cssRes.text();
+      expect(css).toContain('forced-colors: active');
+      expect(css).toContain('user-select: none');
+
+      const jsRes = await fetch(`${collector.url}/viewer.js`);
+      expect(jsRes.status).toBe(200);
+      expect(jsRes.headers.get('content-type')).toBe(
+        'text/javascript; charset=utf-8',
+      );
+      const js = await jsRes.text();
+      expect(js).toContain('/api/report');
+      expect(js).toContain('showModal');
+      expect(js).not.toContain('node:crypto');
+    });
+  });
 });

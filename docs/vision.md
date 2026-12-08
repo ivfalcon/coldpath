@@ -102,10 +102,11 @@ flowchart LR
    - Resolves `include`/`exclude` filters, injects build metadata (`__COLDPATH_BUILD_ID__` and `__COLDPATH_PROBE_COUNT__`) into emitted bundles, and emits `.coldpath/manifest.json` outside build output (plus a live `/__coldpath/manifest.json` endpoint in Vite dev mode).
 3. **`src/runtime/` (Zero-Dependency Runtime — implemented)**
    - Lightweight runtime (`coldpath/runtime`, `<=1.5 KB` gzipped for `{ __cp, initColdpath }`; `<=512 B` gzipped for `__cp` alone) maintaining a `Uint8Array` bitset in memory, deduplicating hits in $O(1)$, sampling when configured, and flushing on lifecycle signals (`visibilitychange`, `pagehide`, process exit, or interval) through a pluggable `Transport` adapter or optional tree-shakeable `createHttpTransport`.
-4. **`src/collector/` (Embedded `node:sqlite` Store & HTTP API — implemented via `coldpath/collector`; CLI & Web Viewer planned)**
+4. **`src/collector/` & `src/cli/` (Embedded `node:sqlite` Store, HTTP API, CLI & Web Viewer: implemented via `coldpath/collector`)**
    - Exposes `createCollector(options)` and `OBSERVATION_WINDOWS` backed by Node's built-in `node:sqlite` (`builds`, `probes`, `branches`, `branch_hits`).
    - Ingests manifests and flushes over a hardened HTTP API (`/api/health`, `/api/manifests`, `/api/flushes`, `/api/report`, `/api/files`), aggregates hit history across builds by `branchHash` and optional `tenant`, and enforces timing-safe Bearer auth, CORS, streaming body limits, and `realpath`-contained source reads.
-   - CLI (`npx coldpath dev` / `npx coldpath serve`) and the source-highlighted web viewer build on top of this module in follow-up Slice 3 sub-issues.
+   - Serves a zero-dependency Web Viewer (`GET /`, `/viewer.css`, `/viewer.js`) under strict CSP (`script-src 'self'; style-src 'self'`) with Okabe-Ito colorblind-safe 3-state overlays (`Never ran`, `Provisional`, `Ran`), interactive legend filters, IDE gutter indicators, end-of-line markers, hover/focus preview card, inline pinned detail panels with 7-day confidence meters, a collapsible ranked Triage Queue drawer, keyboard triage (`n`/`p`/`/`/`Esc`), URL-hash deep links, `COLDPATH_API_KEY` modal unlock, and an automatic sortable tabular fallback when source files are unavailable on disk.
+   - Exposes `npx coldpath dev` and `npx coldpath serve` via `src/cli/`.
 
 ---
 
