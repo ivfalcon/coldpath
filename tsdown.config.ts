@@ -43,4 +43,15 @@ export default defineConfig([
       runtime: 'src/runtime/index.ts',
     },
   },
+  {
+    // Isolated browser bundle served by the Collector at GET /viewer.js.
+    ...sharedOptions,
+    dts: false,
+    clean: false,
+    platform: 'browser',
+    tsconfig: 'tsconfig.viewer.json',
+    entry: {
+      viewer: 'src/collector/viewer/client.ts',
+    },
+  },
 ]);

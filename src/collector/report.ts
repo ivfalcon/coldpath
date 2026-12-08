@@ -1,62 +1,31 @@
-import type { Probe } from '../core/instrument.ts';
+import type { BranchKind, Probe } from '../core/instrument.ts';
 import { isValidBuildId } from '../core/manifest.ts';
+import {
+  OBSERVATION_WINDOWS,
+  type BranchMaturity,
+  type BranchStatus,
+  type BuildSummary,
+  type CollectorReport,
+  type EvaluatedBranchRecord,
+  type FileReportRecord,
+  type FileSummary,
+  type ObservationWindow,
+  type WindowCoverage,
+} from './report-types.ts';
 
-export const OBSERVATION_WINDOWS = ['all', '7d', '30d', '90d'] as const;
-export type ObservationWindow = (typeof OBSERVATION_WINDOWS)[number];
+export {
+  OBSERVATION_WINDOWS,
+  type BranchMaturity,
+  type BranchStatus,
+  type BuildSummary,
+  type CollectorReport,
+  type FileSummary,
+  type ObservationWindow,
+  type WindowCoverage,
+};
 
-export type BranchStatus = 'cold' | 'warm';
-export type BranchMaturity = 'immature' | 'mature';
-
-export interface WindowCoverage {
-  readonly windowDays: number | null;
-  readonly observedDays: number;
-  readonly isComplete: boolean;
-}
-
-export interface EvaluatedBranch extends Probe {
-  readonly status: BranchStatus;
-  readonly maturity: BranchMaturity;
-  readonly firstObservedAt: number;
-  readonly lastSeenAt: number | null;
-  readonly observedDays: number;
-  readonly tenants: readonly string[];
-}
-
-export interface FileSummary {
-  readonly filePath: string;
-  readonly totalBranches: number;
-  readonly coldBranches: number;
-  readonly matureColdBranches: number;
-  readonly warmBranches: number;
-}
-
-export interface BuildSummary {
-  readonly buildId: string;
-  readonly ingestedAt: number;
-  readonly probeCount: number;
-}
-
-export interface CollectorReport {
-  readonly buildId: string | null;
-  readonly generatedAt: number;
-  readonly window: ObservationWindow;
-  readonly tenant: string | null;
-  readonly coverage: WindowCoverage;
-  readonly builds: readonly BuildSummary[];
-  readonly tenants: readonly string[];
-  readonly files: readonly FileSummary[];
-}
-
-export interface FileReport {
-  readonly buildId: string;
-  readonly filePath: string;
-  readonly generatedAt: number;
-  readonly window: ObservationWindow;
-  readonly tenant: string | null;
-  readonly coverage: WindowCoverage;
-  readonly source: string | null;
-  readonly branches: readonly EvaluatedBranch[];
-}
+export type EvaluatedBranch = EvaluatedBranchRecord<BranchKind>;
+export type FileReport = FileReportRecord<BranchKind>;
 
 export interface IngestManifestResult {
   readonly buildId: string;
@@ -395,7 +364,9 @@ export function buildReport(
     .map(([filePath, counts]) => ({ filePath, ...counts }))
     .sort(
       (a, b) =>
-        b.coldBranches - a.coldBranches || a.filePath.localeCompare(b.filePath),
+        b.matureColdBranches - a.matureColdBranches ||
+        b.coldBranches - a.coldBranches ||
+        a.filePath.localeCompare(b.filePath),
     );
 
   return {
