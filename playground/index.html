@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>coldpath — Interactive Branch Coverage Playground</title>
+  </head>
+  <body>
+    <main class="layout">
+      <header class="header">
+        <div>
+          <h1>coldpath Playground</h1>
+          <p class="subtitle">
+            Surgical build-time Probe instrumentation with live Warm/Cold Branch
+            decoding.
+          </p>
+        </div>
+        <div class="summary-pills">
+          <span class="pill" id="build-id-badge">Build ID: loading...</span>
+          <span class="pill pill-warm" id="warm-count-badge">Warm: 0</span>
+          <span class="pill pill-cold" id="cold-count-badge">Cold: 0</span>
+        </div>
+      </header>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Checkout Simulation</h2>
+          <p class="hint">
+            Only <code>src/checkout.ts</code> is instrumented. Toggle flags or
+            switch Tenant, run checkout, then Flush to watch Cold Branches turn
+            Warm.
+          </p>
+
+          <form id="checkout-form" class="form">
+            <label class="field">
+              <span>Subtotal ($)</span>
+              <input
+                id="subtotal-input"
+                type="number"
+                min="0"
+                step="10"
+                value="120"
+              />
+            </label>
+
+            <label class="field">
+              <span>Pricing Tier</span>
+              <select id="tier-select">
+                <option value="standard">standard</option>
+                <option value="enterprise">enterprise</option>
+                <option value="legacy">legacy</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Tenant</span>
+              <select id="tenant-select">
+                <option value="">(none)</option>
+                <option value="acme-corp">acme-corp</option>
+                <option value="globex">globex</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Coupon Code</span>
+              <select id="coupon-select">
+                <option value="">(none)</option>
+                <option value="VIP20">VIP20</option>
+                <option value="WELCOME5">WELCOME5</option>
+              </select>
+            </label>
+
+            <label class="checkbox-field">
+              <input id="legacy-checkout-checkbox" type="checkbox" />
+              <span>Enable <code>legacyCheckout</code> flag</span>
+            </label>
+
+            <label class="checkbox-field">
+              <input id="express-shipping-checkbox" type="checkbox" />
+              <span>Enable <code>expressShipping</code></span>
+            </label>
+
+            <div class="actions">
+              <button type="submit" id="evaluate-btn" class="btn btn-primary">
+                Evaluate Checkout
+              </button>
+              <button type="button" id="flush-btn" class="btn btn-secondary">
+                Flush Now
+              </button>
+            </div>
+          </form>
+
+          <div class="quote-box" id="quote-output">
+            No checkout evaluated yet.
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Flush Payloads</h2>
+          <p class="hint">
+            Each Flush carries the cumulative Base64url bitset, Build ID, and
+            optional Tenant label.
+          </p>
+          <div id="status-banner" class="banner hidden" role="status"></div>
+          <ol id="flush-log" class="flush-log">
+            <li class="empty-state">
+              No Flushes emitted yet. Evaluate checkout and click Flush Now.
+            </li>
+          </ol>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>Manifest Probes (src/checkout.ts)</h2>
+        <div class="table-wrap">
+          <table class="probe-table">
+            <thead>
+              <tr>
+                <th>Probe ID</th>
+                <th>State</th>
+                <th>Kind</th>
+                <th>Location</th>
+                <th>Branch Hash</th>
+              </tr>
+            </thead>
+            <tbody id="branch-table-body">
+              <tr>
+                <td colspan="5" class="empty-state">Loading Manifest...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

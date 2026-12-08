@@ -26,7 +26,7 @@ Because static analysis sees every branch referenced, teams keep maintaining, te
 | **Manual tombstones**         | Custom `markUsed('id')` calls    | Low overhead, but requires hand-editing every suspect branch ahead of time and cleaning markers up manually.                                                                   |
 | **Enterprise APMs**           | SeaLights, Datadog, Dynatrace    | High license cost, backend-centric (Java/.NET), and incompatible with strict third-party browser CSPs or surgical folder-level opt-in.                                         |
 
-`coldpath` fills the missing middle: **zero-ceremony, surgical build-time instrumentation paired with a sub-kilobyte runtime and time-windowed branch aggregation**.
+`coldpath` fills the missing middle: **zero-ceremony, surgical build-time instrumentation paired with a lightweight runtime (`<=1.5 KB` gzipped core, `<=512 B` probe hot path) and time-windowed branch aggregation**.
 
 ---
 
@@ -62,10 +62,10 @@ Each probe in `manifest.json` carries both:
 
 Forcing adopters to deploy a new public collector service blocks adoption in organizations that already run telemetry pipelines or operate under strict third-party Content Security Policies (`connect-src`).
 
-`coldpath` places a clean seam at runtime flushing (`onFlush(payload)`):
+`coldpath` places a clean seam at runtime flushing via `initColdpath({ transport })` (returning `{ flush, dispose }`):
 
-- **Built-in HTTP/Beacon adapter**: uses `navigator.sendBeacon` / `fetch` out of the box against the included self-hosted collector (local dev, synthetic Playwright crawls, or Docker).
-- **Custom callback adapter**: lets teams route compact bitset payloads through their existing analytics/beacon transport in a few lines of configuration.
+- **Built-in HTTP/Beacon adapter (`createHttpTransport`)**: uses `navigator.sendBeacon` / `fetch({ keepalive: true })` out of the box against the included self-hosted collector (local dev, synthetic Playwright crawls, or Docker).
+- **Custom `Transport` callback adapter**: lets teams route compact bitset payloads through their existing analytics/beacon pipeline in a few lines of configuration (and tree-shakes `createHttpTransport` out completely).
 
 ### 3.5 Optional Tenant Attribution
 
@@ -75,7 +75,7 @@ Attaching an optional `tenant` tag (`{ tenant: 'client_42' }`) lets teams query 
 
 ## 4. Architecture
 
-`coldpath` ships as a **single npm `devDependency`** with clean subpath exports, avoiding multi-package workspace overhead while enforcing strict unidirectional dependencies across four deep modules under `src/`:
+`coldpath` ships as a **single published npm `devDependency`** built with `tsdown` (ESM + `.d.ts`) exposing 9 clean subpath exports (`coldpath`, `coldpath/bitset`, `coldpath/runtime`, `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, `coldpath/esbuild`), while keeping a private `playground/` workspace example for interactive testing and enforcing strict unidirectional dependencies across four deep modules under `src/`:
 
 ```mermaid
 flowchart LR
@@ -89,19 +89,19 @@ flowchart LR
     end
 
     B -->|"Instrumented JS + Source Maps"| R
-    R -->|"onFlush(payload) / Beacon"| S
+    R -->|"Transport / createHttpTransport"| S
 ```
 
 ### Module Responsibilities & Seams
 
 1. **`src/core/` (Pure TypeScript — implemented)**
-   - AST parsing, branch/outcome probe injection, source-map preservation (`magic-string`), structural `branchHash` generation, `manifest.json` schema, and pure bitset primitives.
+   - AST parsing, branch/outcome probe injection, source-map preservation (`magic-string`), structural `branchHash` generation, `manifest.json` schema (`coldpath`), and pure universal bitset primitives (`coldpath/bitset`).
    - Zero Node filesystem, bundler, DOM, or HTTP dependencies.
 2. **`src/bundler/` (`unplugin` Adapters — implemented)**
    - Universal build integration exposing `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, and `coldpath/esbuild`.
    - Resolves `include`/`exclude` filters, injects build metadata (`__COLDPATH_BUILD_ID__` and `__COLDPATH_PROBE_COUNT__`) into emitted bundles, and emits `.coldpath/manifest.json` outside build output (plus a live `/__coldpath/manifest.json` endpoint in Vite dev mode).
 3. **`src/runtime/` (Zero-Dependency Runtime — implemented)**
-   - Sub-kilobyte collector (`coldpath/runtime`) maintaining a `Uint8Array` bitset in memory, deduplicating hits in $O(1)$, sampling when configured, and flushing on lifecycle signals (`visibilitychange`, `pagehide`, process exit, or interval) through a pluggable `Transport` adapter.
+   - Lightweight runtime (`coldpath/runtime`, `<=1.5 KB` gzipped for `{ __cp, initColdpath }`; `<=512 B` gzipped for `__cp` alone) maintaining a `Uint8Array` bitset in memory, deduplicating hits in $O(1)$, sampling when configured, and flushing on lifecycle signals (`visibilitychange`, `pagehide`, process exit, or interval) through a pluggable `Transport` adapter or optional tree-shakeable `createHttpTransport`.
 4. **`src/collector/` (Optional Self-Hosted Server, Store & CLI — planned, Slice 3)**
    - CLI (`npx coldpath dev` / `npx coldpath serve`) backed by Node's built-in `node:sqlite`.
    - Ingests manifests and hit payloads, aggregates bitsets and `lastSeenAt` timestamps by `branchHash` (and optional `tenant`), and serves a source-highlighted web report.
@@ -111,7 +111,7 @@ flowchart LR
 ## 5. Delivery Roadmap (Vertical Slices)
 
 1. **Slice 1 — Pure Core Engine**: `instrument(code, filePath, options)` producing transformed JS, accurate source maps, and a typed manifest with structural `branchHash` IDs; verified end-to-end in Vitest by executing transformed code against an in-memory bitset.
-2. **Slice 2 — Runtime & Universal Bundler Plugin**: `<0.5 KB` `Uint8Array` runtime with pluggable transport + `unplugin` wrapper (`vite` / `rollup` / `esbuild`) + interactive `playground/` app.
+2. **Slice 2 — Runtime, Universal Bundler Plugin & Packaging**: lightweight `Uint8Array` runtime (`<=1.5 KB` gzipped core, `<=512 B` `__cp` hot path) with pluggable `Transport` / `createHttpTransport` + `unplugin` adapters (`vite` / `rollup` / `rolldown` / `webpack` / `rspack` / `esbuild`) + `tsdown` ESM/`.d.ts` packaging + interactive `playground/` app.
 3. **Slice 3 — Local Collector, `node:sqlite` Persistence & Web Viewer**: CLI server ingesting manifests and flushes, persisting cross-build history by `branchHash`, and rendering source files with cold/warm branch overlays.
 4. **Slice 4 — Productive-Outcome Classification, Tenant Slicing & Release**: surfacing "executed but unproductive (`null`-only)" paths, per-tenant zombie detection, package export hardening, and public documentation.
 
