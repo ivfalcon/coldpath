@@ -95,6 +95,24 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/collector/**/*.ts'],
+    ignores: ['src/collector/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./)+(bundler|runtime)(/|$)',
+              message:
+                'src/collector/ must not depend on bundler or runtime modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['tsdown.config.ts'],
     rules: {
       // Tooling configs are loaded through a default export.

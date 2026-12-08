@@ -43,6 +43,10 @@
     "./esbuild": {
       "types": "./dist/esbuild.d.ts",
       "import": "./dist/esbuild.js"
+    },
+    "./collector": {
+      "types": "./dist/collector.d.ts",
+      "import": "./dist/collector.js"
     }
   },
   "packageManager": "pnpm@10.33.0",
