@@ -1,11 +1,37 @@
 {
   "name": "coldpath",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Lightweight production branch-coverage and dead-code radar for TypeScript and JavaScript.",
+  "license": "MIT",
+  "author": "Iván Flores Alcón",
+  "homepage": "https://github.com/ivfalcon/coldpath#readme",
+  "bugs": {
+    "url": "https://github.com/ivfalcon/coldpath/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivfalcon/coldpath.git"
+  },
+  "keywords": [
+    "dead-code",
+    "branch-coverage",
+    "production-coverage",
+    "typescript",
+    "javascript",
+    "unplugin",
+    "vite",
+    "rollup",
+    "rolldown",
+    "webpack",
+    "rspack",
+    "esbuild"
+  ],
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "bin": {
     "coldpath": "./dist/cli.js"
