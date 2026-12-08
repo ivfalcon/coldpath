@@ -36,6 +36,24 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/runtime/**/*.ts'],
+    ignores: ['src/runtime/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^[^.]',
+              message:
+                'src/runtime/ must stay zero-dependency and browser-safe; only relative imports are allowed.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
     rules: {
