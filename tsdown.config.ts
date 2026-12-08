@@ -22,6 +22,7 @@ export default defineConfig([
       rspack: 'src/bundler/rspack.ts',
       esbuild: 'src/bundler/esbuild.ts',
       collector: 'src/collector/index.ts',
+      cli: 'src/cli/bin.ts',
     },
   },
   {

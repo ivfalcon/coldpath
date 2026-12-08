@@ -25,9 +25,9 @@ import {
 } from './security.ts';
 import { openCollectorStore, type CollectorStore } from './store.ts';
 
-const DEFAULT_PORT = 4100;
-const DEFAULT_HOST = '127.0.0.1';
-const DEFAULT_DB_PATH = '.coldpath/coldpath.sqlite';
+export const DEFAULT_PORT = 4100;
+export const DEFAULT_HOST = '127.0.0.1';
+export const DEFAULT_DB_PATH = '.coldpath/coldpath.sqlite';
 const DEFAULT_MAX_FLUSH_BYTES = 256 * 1024;
 const DEFAULT_MAX_MANIFEST_BYTES = 10 * 1024 * 1024;
 
@@ -483,7 +483,7 @@ export async function createCollector(
   };
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    void handleRequest(req, res).catch(() => {
+    handleRequest(req, res).catch(() => {
       if (!res.headersSent) {
         sendJson(res, 500, { ok: false, error: 'Internal server error' });
       }

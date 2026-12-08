@@ -4,6 +4,7 @@ import { isValidBranchHash } from './branch-hash.ts';
 import { BRANCH_KINDS, type BranchKind, type Probe } from './instrument.ts';
 
 export const MANIFEST_VERSION = 1;
+export const DEFAULT_MANIFEST_PATH = '.coldpath/manifest.json';
 
 const BUILD_ID_LENGTH = 16;
 const VALID_BRANCH_KINDS: ReadonlySet<string> = new Set(BRANCH_KINDS);
