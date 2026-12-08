@@ -13,7 +13,7 @@ An instrumentation point placed on a **Branch** that reports whether execution e
 _Avoid_: Counter, marker, tombstone
 
 **Cold Branch**:
-A **Branch** whose **Probe** recorded zero executions across an **Observation Window**.
+A **Branch** whose **Probe** recorded zero executions across an **Observation Window**. Marked _provisional_ (`immature`) until observed for at least 7 days, then _never ran_ (`mature`).
 _Avoid_: Dead code, unused branch
 
 **Warm Branch**:
