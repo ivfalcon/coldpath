@@ -5,11 +5,11 @@ import MagicString from 'magic-string';
 import { instrument, type Probe, type SourceMap } from '../core/instrument.ts';
 import {
   buildManifest,
+  DEFAULT_MANIFEST_PATH,
   isValidBuildId,
   type Manifest,
 } from '../core/manifest.ts';
 
-const DEFAULT_MANIFEST_PATH = '.coldpath/manifest.json';
 const BUILD_ID_PLACEHOLDER = '__COLDPATH_BUILD_ID__';
 const PROBE_COUNT_PLACEHOLDER = '__COLDPATH_PROBE_COUNT__';
 const METADATA_PLACEHOLDER_PATTERN =
