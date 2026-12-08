@@ -12,10 +12,12 @@ import {
   type CheckoutQuote,
   type PricingTier,
 } from './checkout.ts';
+import checkoutSource from './checkout.ts?raw';
 import { decodeCoverage, type BranchStatus } from './coverage.ts';
 import './styles.css';
 
 const MANIFEST_ENDPOINT = '/__coldpath/manifest.json';
+const CHECKOUT_SOURCE_LINES = checkoutSource.split(/\r?\n/);
 
 type ManifestLoadErrorReason =
   'not-found' | 'invalid-manifest' | 'request-failed';
@@ -119,10 +121,47 @@ function readOptionalValue(raw: string): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function createCodeCell(text: string): HTMLTableCellElement {
+function readSourceSnippet(line: number): string {
+  const rawLine = CHECKOUT_SOURCE_LINES[line - 1];
+  return rawLine !== undefined ? rawLine.trim() : '';
+}
+
+function formatEndpointHost(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (trimmed.length === 0) {
+    return 'no endpoint';
+  }
+  try {
+    return new URL(trimmed).host;
+  } catch {
+    return trimmed;
+  }
+}
+
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+function formatTimestamp(date: Date): string {
+  return timeFormatter.format(date);
+}
+
+function createCodeCell(
+  text: string,
+  className: string,
+  title?: string,
+): HTMLTableCellElement {
   const cell = document.createElement('td');
+  cell.className = className;
   const code = document.createElement('code');
+  code.translate = false;
   code.textContent = text;
+  if (title !== undefined) {
+    code.title = title;
+  }
   cell.append(code);
   return cell;
 }
@@ -132,6 +171,7 @@ function renderBranchTable(
   branches: readonly BranchStatus[],
   warmBadge: HTMLElement,
   coldBadge: HTMLElement,
+  emptyMessage: string,
 ): void {
   const warmCount = branches.filter((entry) => entry.state === 'warm').length;
   const coldCount = branches.length - warmCount;
@@ -144,8 +184,7 @@ function renderBranchTable(
     const cell = document.createElement('td');
     cell.colSpan = 5;
     cell.className = 'empty-state';
-    cell.textContent =
-      'Manifest unavailable. Run vite dev or vite build before preview to inspect decoded Branches.';
+    cell.textContent = emptyMessage;
     row.append(cell);
     tbody.append(row);
     return;
@@ -153,8 +192,11 @@ function renderBranchTable(
 
   for (const { probe, state } of branches) {
     const row = document.createElement('tr');
+    row.dataset.state = state;
+    row.title = `Branch Hash: ${probe.branchHash}`;
 
-    const idCell = document.createElement('td');
+    const idCell = document.createElement('th');
+    idCell.scope = 'row';
     idCell.textContent = String(probe.probeId);
 
     const stateCell = document.createElement('td');
@@ -163,27 +205,39 @@ function renderBranchTable(
     badge.textContent = state;
     stateCell.append(badge);
 
-    const kindCell = createCodeCell(probe.kind);
-    const locationCell = createCodeCell(
-      `${probe.filePath}:${String(probe.line)}:${String(probe.column)}`,
-    );
-    const hashCell = createCodeCell(probe.branchHash);
+    const kindCell = createCodeCell(probe.kind, 'cell-kind');
 
-    row.append(idCell, stateCell, kindCell, locationCell, hashCell);
+    const lineCell = document.createElement('td');
+    lineCell.className = 'cell-line';
+    lineCell.textContent = `:${String(probe.line)}`;
+    lineCell.title = `${probe.filePath}:${String(probe.line)}:${String(probe.column)}`;
+
+    const snippet = readSourceSnippet(probe.line);
+    const sourceCell = createCodeCell(
+      snippet.length > 0 ? snippet : probe.filePath,
+      'cell-source',
+      snippet.length > 0
+        ? `${snippet} (Branch Hash: ${probe.branchHash})`
+        : probe.branchHash,
+    );
+
+    row.append(idCell, stateCell, kindCell, lineCell, sourceCell);
     tbody.append(row);
   }
 }
 
 function renderFlushLog(
   list: HTMLOListElement,
+  summaryMeta: HTMLElement,
   flushes: readonly RecordedFlush[],
 ): void {
+  summaryMeta.textContent = `${String(flushes.length)} emitted · Base64url bitset`;
   list.replaceChildren();
   if (flushes.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'empty-state';
     empty.textContent =
-      'No Flushes emitted yet. Evaluate checkout and click Flush Now.';
+      'No Flushes emitted yet. Evaluate checkout to emit a Flush.';
     list.append(empty);
     return;
   }
@@ -224,7 +278,12 @@ function startPlayground(): void {
     'express-shipping-checkbox',
     HTMLInputElement,
   );
+  const autoFlushCheckbox = getRequiredElement(
+    'auto-flush-checkbox',
+    HTMLInputElement,
+  );
   const flushButton = getRequiredElement('flush-btn', HTMLButtonElement);
+  const flushHint = getRequiredElement('flush-hint', HTMLElement);
   const collectorEnabledCheckbox = getRequiredElement(
     'collector-enabled-checkbox',
     HTMLInputElement,
@@ -234,6 +293,14 @@ function startPlayground(): void {
     HTMLInputElement,
   );
   const collectorStatus = getRequiredElement('collector-status', HTMLElement);
+  const collectorSummaryMeta = getRequiredElement(
+    'collector-summary-meta',
+    HTMLElement,
+  );
+  const flushesSummaryMeta = getRequiredElement(
+    'flushes-summary-meta',
+    HTMLElement,
+  );
   const quoteOutput = getRequiredElement('quote-output', HTMLElement);
   const statusBanner = getRequiredElement('status-banner', HTMLElement);
   const flushLog = getRequiredElement('flush-log', HTMLOListElement);
@@ -247,6 +314,7 @@ function startPlayground(): void {
 
   let manifestState: ManifestState = { status: 'loading' };
   let lastPayload: FlushPayload | null = null;
+  let hasBufferedHits = false;
   const flushes: RecordedFlush[] = [];
 
   const readSelectedTenant = (): string | undefined =>
@@ -267,11 +335,27 @@ function startPlayground(): void {
     };
   };
 
+  const syncPendingFlushUi = (): void => {
+    flushButton.classList.toggle('btn-pending', hasBufferedHits);
+    flushHint.classList.toggle('hidden', !hasBufferedHits);
+  };
+
+  const syncCollectorSummary = (): void => {
+    const stateLabel = collectorEnabledCheckbox.checked ? 'on' : 'off';
+    collectorSummaryMeta.textContent = `${stateLabel} · ${formatEndpointHost(collectorUrlInput.value)}`;
+  };
+
   const refreshCoverageView = (): void => {
     if (manifestState.status === 'loading') {
-      buildIdBadge.textContent = 'Build ID: loading...';
+      buildIdBadge.textContent = 'Build ID: loading…';
       setStatusBanner(statusBanner, null);
-      renderBranchTable(branchTableBody, [], warmCountBadge, coldCountBadge);
+      renderBranchTable(
+        branchTableBody,
+        [],
+        warmCountBadge,
+        coldCountBadge,
+        'Loading Manifest…',
+      );
       return;
     }
 
@@ -281,7 +365,13 @@ function startPlayground(): void {
         statusBanner,
         MANIFEST_ERROR_MESSAGES[manifestState.reason],
       );
-      renderBranchTable(branchTableBody, [], warmCountBadge, coldCountBadge);
+      renderBranchTable(
+        branchTableBody,
+        [],
+        warmCountBadge,
+        coldCountBadge,
+        'Manifest unavailable. Run vite dev or vite build before preview to inspect decoded Branches.',
+      );
       return;
     }
 
@@ -302,6 +392,7 @@ function startPlayground(): void {
         initialBranches,
         warmCountBadge,
         coldCountBadge,
+        'No instrumented branches found in Manifest.',
       );
       return;
     }
@@ -322,6 +413,7 @@ function startPlayground(): void {
       decoded.value,
       warmCountBadge,
       coldCountBadge,
+      'No instrumented branches found in Manifest.',
     );
   };
 
@@ -333,7 +425,7 @@ function startPlayground(): void {
       return;
     }
 
-    collectorStatus.textContent = `Sending Flush to ${endpoint}...`;
+    collectorStatus.textContent = `Sending Flush to ${endpoint}…`;
     try {
       // Explicit content-type uses fetch(..., { keepalive: true }) so delivery
       // errors (such as Collector offline or 404 Unknown buildId) are reported honestly.
@@ -341,7 +433,7 @@ function startPlayground(): void {
         headers: { 'content-type': 'application/json' },
       });
       await httpTransport(payload);
-      collectorStatus.textContent = `Delivered Flush (buildId=${payload.buildId}) to ${endpoint} at ${new Date().toLocaleTimeString()}.`;
+      collectorStatus.textContent = `Delivered Flush (buildId=${payload.buildId}) to ${endpoint} at ${formatTimestamp(new Date())}.`;
     } catch (error) {
       const detail =
         error instanceof Error ? error.message : 'Network request failed';
@@ -350,21 +442,28 @@ function startPlayground(): void {
   };
 
   collectorEnabledCheckbox.addEventListener('change', () => {
+    syncCollectorSummary();
     collectorStatus.textContent = collectorEnabledCheckbox.checked
-      ? `Forwarding enabled for ${collectorUrlInput.value.trim() || '(no endpoint)'}. Click Flush Now to deliver.`
+      ? `Forwarding enabled for ${collectorUrlInput.value.trim() || '(no endpoint)'}. Next Flush will be delivered.`
       : 'Local Collector forwarding is off.';
+  });
+
+  collectorUrlInput.addEventListener('input', () => {
+    syncCollectorSummary();
   });
 
   const handle = initColdpath({
     tenant: readSelectedTenant,
     transport(payload) {
       lastPayload = payload;
+      hasBufferedHits = false;
+      syncPendingFlushUi();
       flushes.unshift({
         index: flushes.length + 1,
-        receivedAt: new Date().toLocaleTimeString(),
+        receivedAt: formatTimestamp(new Date()),
         payload,
       });
-      renderFlushLog(flushLog, flushes);
+      renderFlushLog(flushLog, flushesSummaryMeta, flushes);
       refreshCoverageView();
       if (collectorEnabledCheckbox.checked) {
         return forwardToCollector(payload);
@@ -377,6 +476,12 @@ function startPlayground(): void {
     event.preventDefault();
     const quote = evaluateCheckout(readFormState());
     renderQuote(quoteOutput, quote);
+    if (autoFlushCheckbox.checked) {
+      handle.flush();
+    } else {
+      hasBufferedHits = true;
+      syncPendingFlushUi();
+    }
   });
 
   flushButton.addEventListener('click', () => {
@@ -388,6 +493,8 @@ function startPlayground(): void {
   import.meta.hot?.dispose(() => {
     handle.dispose();
   });
+
+  syncCollectorSummary();
 
   fetchManifest()
     .then((result) => {
