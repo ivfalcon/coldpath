@@ -75,7 +75,7 @@ Attaching an optional `tenant` tag (`{ tenant: 'client_42' }`) lets teams query 
 
 ## 4. Architecture
 
-`coldpath` ships as a **single published npm `devDependency`** built with `tsdown` (ESM + `.d.ts`) exposing 9 clean subpath exports (`coldpath`, `coldpath/bitset`, `coldpath/runtime`, `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, `coldpath/esbuild`), while keeping a private `playground/` workspace example for interactive testing and enforcing strict unidirectional dependencies across four deep modules under `src/`:
+`coldpath` ships as a **single published npm `devDependency`** built with `tsdown` (ESM + `.d.ts`) exposing 10 clean subpath exports (`coldpath`, `coldpath/bitset`, `coldpath/runtime`, `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, `coldpath/esbuild`, `coldpath/collector`), while keeping a private `playground/` workspace example for interactive testing and enforcing strict unidirectional dependencies across four deep modules under `src/`:
 
 ```mermaid
 flowchart LR
@@ -102,9 +102,10 @@ flowchart LR
    - Resolves `include`/`exclude` filters, injects build metadata (`__COLDPATH_BUILD_ID__` and `__COLDPATH_PROBE_COUNT__`) into emitted bundles, and emits `.coldpath/manifest.json` outside build output (plus a live `/__coldpath/manifest.json` endpoint in Vite dev mode).
 3. **`src/runtime/` (Zero-Dependency Runtime — implemented)**
    - Lightweight runtime (`coldpath/runtime`, `<=1.5 KB` gzipped for `{ __cp, initColdpath }`; `<=512 B` gzipped for `__cp` alone) maintaining a `Uint8Array` bitset in memory, deduplicating hits in $O(1)$, sampling when configured, and flushing on lifecycle signals (`visibilitychange`, `pagehide`, process exit, or interval) through a pluggable `Transport` adapter or optional tree-shakeable `createHttpTransport`.
-4. **`src/collector/` (Optional Self-Hosted Server, Store & CLI — planned, Slice 3)**
-   - CLI (`npx coldpath dev` / `npx coldpath serve`) backed by Node's built-in `node:sqlite`.
-   - Ingests manifests and hit payloads, aggregates bitsets and `lastSeenAt` timestamps by `branchHash` (and optional `tenant`), and serves a source-highlighted web report.
+4. **`src/collector/` (Embedded `node:sqlite` Store & HTTP API — implemented via `coldpath/collector`; CLI & Web Viewer planned)**
+   - Exposes `createCollector(options)` and `OBSERVATION_WINDOWS` backed by Node's built-in `node:sqlite` (`builds`, `probes`, `branches`, `branch_hits`).
+   - Ingests manifests and flushes over a hardened HTTP API (`/api/health`, `/api/manifests`, `/api/flushes`, `/api/report`, `/api/files`), aggregates hit history across builds by `branchHash` and optional `tenant`, and enforces timing-safe Bearer auth, CORS, streaming body limits, and `realpath`-contained source reads.
+   - CLI (`npx coldpath dev` / `npx coldpath serve`) and the source-highlighted web viewer build on top of this module in follow-up Slice 3 sub-issues.
 
 ---
 

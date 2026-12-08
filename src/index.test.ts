@@ -55,6 +55,7 @@ const EXPECTED_SUBPATH_EXPORTS: Readonly<Record<string, readonly string[]>> = {
   './webpack': ['coldpath'],
   './rspack': ['coldpath'],
   './esbuild': ['coldpath'],
+  './collector': ['OBSERVATION_WINDOWS', 'createCollector'],
 };
 
 async function readPackageManifest(): Promise<PackageManifest> {
@@ -89,7 +90,7 @@ async function readOptionalFile(path: string): Promise<string | undefined> {
 
 describe('package exports', () => {
   describe('when built with tsdown', () => {
-    test('should declare sideEffects-free dist exports for all 9 subpaths with matching ESM and d.ts artifacts', async () => {
+    test('should declare sideEffects-free dist exports for all 10 subpaths with matching ESM and d.ts artifacts', async () => {
       const pkg = await readPackageManifest();
 
       expect(pkg.sideEffects).toBe(false);

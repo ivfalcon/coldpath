@@ -21,6 +21,7 @@ export default defineConfig([
       webpack: 'src/bundler/webpack.ts',
       rspack: 'src/bundler/rspack.ts',
       esbuild: 'src/bundler/esbuild.ts',
+      collector: 'src/collector/index.ts',
     },
   },
   {
