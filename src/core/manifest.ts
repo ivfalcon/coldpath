@@ -38,7 +38,8 @@ function isBranchKind(value: string): value is BranchKind {
   return VALID_BRANCH_KINDS.has(value);
 }
 
-function isValidBuildId(value: unknown): value is string {
+/** Returns `true` when `value` is a non-empty Build ID without surrounding whitespace. */
+export function isValidBuildId(value: unknown): value is string {
   return (
     typeof value === 'string' && value.length > 0 && value.trim() === value
   );

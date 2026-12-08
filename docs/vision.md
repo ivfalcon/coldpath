@@ -98,8 +98,8 @@ flowchart LR
    - AST parsing, branch/outcome probe injection, source-map preservation (`magic-string`), structural `branchHash` generation, `manifest.json` schema, and pure bitset/history aggregation logic.
    - Zero Node filesystem, bundler, DOM, or HTTP dependencies.
 2. **`src/bundler/` (`unplugin` Adapters)**
-   - Universal build integration exposing `coldpath/vite`, `coldpath/rollup`, `coldpath/webpack`, `coldpath/esbuild`, and `coldpath/rolldown`.
-   - Resolves `include`/`exclude` filters, injects runtime bootstrap initialization, and emits `manifest.json`.
+   - Universal build integration exposing `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, and `coldpath/esbuild`.
+   - Resolves `include`/`exclude` filters, injects build metadata (`__COLDPATH_BUILD_ID__` and `__COLDPATH_PROBE_COUNT__`) into emitted bundles, and emits `.coldpath/manifest.json` outside build output (plus a live `/__coldpath/manifest.json` endpoint in Vite dev mode).
 3. **`src/runtime/` (Zero-Dependency Runtime)**
    - Sub-kilobyte collector (`coldpath/runtime`) maintaining a `Uint8Array` bitset in memory, deduplicating hits in $O(1)$, sampling when configured, and flushing on lifecycle signals (`visibilitychange`, `pagehide`, process exit, or interval) through a pluggable `Transport` adapter.
 4. **`src/collector/` (Optional Self-Hosted Server, Store & CLI)**
