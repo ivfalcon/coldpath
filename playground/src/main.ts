@@ -1,5 +1,9 @@
 import type { Manifest, Probe } from 'coldpath';
-import { initColdpath, type FlushPayload } from 'coldpath/runtime';
+import {
+  createHttpTransport,
+  initColdpath,
+  type FlushPayload,
+} from 'coldpath/runtime';
 
 import {
   evaluateCheckout,
@@ -221,6 +225,15 @@ function startPlayground(): void {
     HTMLInputElement,
   );
   const flushButton = getRequiredElement('flush-btn', HTMLButtonElement);
+  const collectorEnabledCheckbox = getRequiredElement(
+    'collector-enabled-checkbox',
+    HTMLInputElement,
+  );
+  const collectorUrlInput = getRequiredElement(
+    'collector-url-input',
+    HTMLInputElement,
+  );
+  const collectorStatus = getRequiredElement('collector-status', HTMLElement);
   const quoteOutput = getRequiredElement('quote-output', HTMLElement);
   const statusBanner = getRequiredElement('status-banner', HTMLElement);
   const flushLog = getRequiredElement('flush-log', HTMLOListElement);
@@ -312,6 +325,36 @@ function startPlayground(): void {
     );
   };
 
+  const forwardToCollector = async (payload: FlushPayload): Promise<void> => {
+    const endpoint = collectorUrlInput.value.trim();
+    if (endpoint.length === 0) {
+      collectorStatus.textContent =
+        'Collector delivery skipped: endpoint URL is empty.';
+      return;
+    }
+
+    collectorStatus.textContent = `Sending Flush to ${endpoint}...`;
+    try {
+      // Explicit content-type uses fetch(..., { keepalive: true }) so delivery
+      // errors (such as Collector offline or 404 Unknown buildId) are reported honestly.
+      const httpTransport = createHttpTransport(endpoint, {
+        headers: { 'content-type': 'application/json' },
+      });
+      await httpTransport(payload);
+      collectorStatus.textContent = `Delivered Flush (buildId=${payload.buildId}) to ${endpoint} at ${new Date().toLocaleTimeString()}.`;
+    } catch (error) {
+      const detail =
+        error instanceof Error ? error.message : 'Network request failed';
+      collectorStatus.textContent = `Collector delivery failed (${endpoint}): ${detail}`;
+    }
+  };
+
+  collectorEnabledCheckbox.addEventListener('change', () => {
+    collectorStatus.textContent = collectorEnabledCheckbox.checked
+      ? `Forwarding enabled for ${collectorUrlInput.value.trim() || '(no endpoint)'}. Click Flush Now to deliver.`
+      : 'Local Collector forwarding is off.';
+  });
+
   const handle = initColdpath({
     tenant: readSelectedTenant,
     transport(payload) {
@@ -323,6 +366,10 @@ function startPlayground(): void {
       });
       renderFlushLog(flushLog, flushes);
       refreshCoverageView();
+      if (collectorEnabledCheckbox.checked) {
+        return forwardToCollector(payload);
+      }
+      return undefined;
     },
   });
 
@@ -342,12 +389,17 @@ function startPlayground(): void {
     handle.dispose();
   });
 
-  void fetchManifest().then((result) => {
-    manifestState = result.ok
-      ? { status: 'ready', manifest: result.value }
-      : { status: 'error', reason: result.reason };
-    refreshCoverageView();
-  });
+  fetchManifest()
+    .then((result) => {
+      manifestState = result.ok
+        ? { status: 'ready', manifest: result.value }
+        : { status: 'error', reason: result.reason };
+      refreshCoverageView();
+    })
+    .catch(() => {
+      manifestState = { status: 'error', reason: 'request-failed' };
+      refreshCoverageView();
+    });
 }
 
 startPlayground();

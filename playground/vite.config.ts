@@ -12,7 +12,7 @@ function previewManifestPlugin(): Plugin {
     name: 'coldpath-playground-preview-manifest',
     configurePreviewServer(server) {
       server.middlewares.use(MANIFEST_ENDPOINT, (_req, res) => {
-        void readFile(MANIFEST_PATH, 'utf8')
+        readFile(MANIFEST_PATH, 'utf8')
           .then((content) => {
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store');
