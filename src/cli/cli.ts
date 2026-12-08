@@ -1,15 +1,13 @@
 import path from 'node:path';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
-import type { CorsOriginOption } from '../collector/security.ts';
 import {
-  createCollector,
   DEFAULT_DB_PATH,
   DEFAULT_HOST,
   DEFAULT_PORT,
-  type Collector,
-  type CollectorOptions,
-} from '../collector/server.ts';
+} from '../collector/defaults.ts';
+import type { CorsOriginOption } from '../collector/security.ts';
+import type { Collector, CollectorOptions } from '../collector/server.ts';
 import { DEFAULT_MANIFEST_PATH } from '../core/manifest.ts';
 import {
   startManifestWatcher,
@@ -402,6 +400,7 @@ export async function startCli(
 
   let collector: Collector;
   try {
+    const { createCollector } = await import('../collector/server.ts');
     collector = await createCollector(collectorOptions);
   } catch (error) {
     return {
