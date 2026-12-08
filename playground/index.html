@@ -3,82 +3,141 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>coldpath — Interactive Branch Coverage Playground</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="theme-color"
+      content="#f6f7f8"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#101214"
+      media="(prefers-color-scheme: dark)"
+    />
+    <title>coldpath Playground | Branch Coverage Radar</title>
   </head>
   <body>
-    <main class="layout">
-      <header class="header">
-        <div>
-          <h1>coldpath Playground</h1>
-          <p class="subtitle">
-            Surgical build-time Probe instrumentation with live Warm/Cold Branch
-            decoding.
+    <a href="#workspace" class="skip-link visually-hidden">Skip to workspace</a>
+
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand-group">
+          <div class="brand">
+            <h1 class="brand-name" translate="no">coldpath</h1>
+            <span class="brand-sep" aria-hidden="true">/</span>
+            <span class="brand-context">playground</span>
+          </div>
+          <p class="brand-tagline">
+            Production branch-coverage radar. Run checkout scenarios to see
+            which branches turn Warm and which stay Cold.
           </p>
         </div>
-        <div class="summary-pills">
-          <span class="pill" id="build-id-badge">Build ID: loading...</span>
-          <span class="pill pill-warm" id="warm-count-badge">Warm: 0</span>
-          <span class="pill pill-cold" id="cold-count-badge">Cold: 0</span>
+
+        <div class="telemetry-strip" role="group" aria-label="Coverage summary">
+          <span class="metric metric-warm" id="warm-count-badge">Warm: 0</span>
+          <span class="metric metric-cold" id="cold-count-badge">Cold: 0</span>
+          <span class="metric metric-muted" id="build-id-badge">
+            Build ID: loading…
+          </span>
         </div>
       </header>
 
-      <section class="grid">
-        <article class="card">
-          <h2>Checkout Simulation</h2>
-          <p class="hint">
-            Only <code>src/checkout.ts</code> is instrumented. Toggle flags or
-            switch Tenant, run checkout, then Flush to watch Cold Branches turn
-            Warm.
+      <div
+        id="status-banner"
+        class="banner hidden"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+      <main id="workspace" class="workbench" tabindex="-1">
+        <section class="pane pane-simulation">
+          <div class="pane-header">
+            <h2 id="sim-heading">Checkout Simulation</h2>
+            <code class="pane-file" translate="no">src/checkout.ts</code>
+          </div>
+          <p class="pane-desc">
+            Adjust inputs or feature flags and run checkout to exercise
+            different branches.
           </p>
 
           <form id="checkout-form" class="form">
-            <label class="field">
-              <span>Subtotal ($)</span>
-              <input
-                id="subtotal-input"
-                type="number"
-                min="0"
-                step="10"
-                value="120"
-              />
-            </label>
+            <div class="field-grid">
+              <div class="field">
+                <label for="subtotal-input">Subtotal ($)</label>
+                <input
+                  id="subtotal-input"
+                  name="subtotal"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  value="120"
+                  autocomplete="off"
+                />
+              </div>
 
-            <label class="field">
-              <span>Pricing Tier</span>
-              <select id="tier-select">
-                <option value="standard">standard</option>
-                <option value="enterprise">enterprise</option>
-                <option value="legacy">legacy</option>
-              </select>
-            </label>
+              <div class="field">
+                <label for="tier-select">Pricing Tier</label>
+                <select id="tier-select" name="tier" autocomplete="off">
+                  <option value="standard">standard</option>
+                  <option value="enterprise">enterprise</option>
+                  <option value="legacy">legacy</option>
+                </select>
+              </div>
 
-            <label class="field">
-              <span>Tenant</span>
-              <select id="tenant-select">
-                <option value="">(none)</option>
-                <option value="acme-corp">acme-corp</option>
-                <option value="globex">globex</option>
-              </select>
-            </label>
+              <div class="field">
+                <label for="tenant-select">Tenant</label>
+                <select id="tenant-select" name="tenant" autocomplete="off">
+                  <option value="">(none)</option>
+                  <option value="acme-corp">acme-corp</option>
+                  <option value="globex">globex</option>
+                </select>
+              </div>
 
-            <label class="field">
-              <span>Coupon Code</span>
-              <select id="coupon-select">
-                <option value="">(none)</option>
-                <option value="VIP20">VIP20</option>
-                <option value="WELCOME5">WELCOME5</option>
-              </select>
-            </label>
+              <div class="field">
+                <label for="coupon-select">Coupon Code</label>
+                <select id="coupon-select" name="coupon" autocomplete="off">
+                  <option value="">(none)</option>
+                  <option value="VIP20">VIP20</option>
+                  <option value="WELCOME5">WELCOME5</option>
+                </select>
+              </div>
+            </div>
 
-            <label class="checkbox-field">
-              <input id="legacy-checkout-checkbox" type="checkbox" />
-              <span>Enable <code>legacyCheckout</code> flag</span>
-            </label>
+            <fieldset class="flag-group">
+              <legend class="visually-hidden">Checkout feature flags</legend>
+              <label class="checkbox-field" for="legacy-checkout-checkbox">
+                <input
+                  id="legacy-checkout-checkbox"
+                  name="legacyCheckout"
+                  type="checkbox"
+                />
+                <span>
+                  Enable <code translate="no">legacyCheckout</code> flag
+                </span>
+              </label>
 
-            <label class="checkbox-field">
-              <input id="express-shipping-checkbox" type="checkbox" />
-              <span>Enable <code>expressShipping</code></span>
-            </label>
+              <label class="checkbox-field" for="express-shipping-checkbox">
+                <input
+                  id="express-shipping-checkbox"
+                  name="expressShipping"
+                  type="checkbox"
+                />
+                <span>Enable <code translate="no">expressShipping</code></span>
+              </label>
+            </fieldset>
+
+            <div class="runtime-option">
+              <label class="checkbox-field" for="auto-flush-checkbox">
+                <input
+                  id="auto-flush-checkbox"
+                  name="autoFlush"
+                  type="checkbox"
+                  checked
+                />
+                <span>Auto-flush after each evaluation</span>
+              </label>
+            </div>
 
             <div class="actions">
               <button type="submit" id="evaluate-btn" class="btn btn-primary">
@@ -90,69 +149,145 @@
             </div>
           </form>
 
-          <div class="quote-box" id="quote-output">
+          <div
+            class="readout"
+            id="quote-output"
+            role="status"
+            aria-live="polite"
+          >
             No checkout evaluated yet.
           </div>
-        </article>
-
-        <article class="card">
-          <h2>Flush Payloads</h2>
-          <p class="hint">
-            Each Flush carries the cumulative Base64url bitset, Build ID, and
-            optional Tenant label.
+          <p class="flush-hint hidden" id="flush-hint" role="status">
+            Hits buffered in memory. Click Flush Now to update branch states.
           </p>
-          <div class="form">
-            <label class="checkbox-field">
-              <input id="collector-enabled-checkbox" type="checkbox" />
-              <span>
-                Send Flushes to local Collector (<code
-                  >pnpm playground:collector</code
-                >)
-              </span>
-            </label>
-            <label class="field">
-              <span>Collector Flush Endpoint</span>
-              <input
-                id="collector-url-input"
-                type="url"
-                value="http://127.0.0.1:4100/api/flushes"
-              />
-            </label>
-            <div class="quote-box" id="collector-status" role="status">
-              Local Collector forwarding is off.
+        </section>
+
+        <section class="pane pane-probes">
+          <div class="pane-header">
+            <h2 id="probes-heading">Instrumented Branches</h2>
+            <code class="pane-file" translate="no">
+              src/checkout.ts · Manifest
+            </code>
+          </div>
+          <p class="pane-desc">
+            Warm branches executed in at least one Flush. Cold branches have not
+            been hit yet.
+          </p>
+
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            aria-labelledby="probes-heading"
+          >
+            <table class="probe-table">
+              <caption class="visually-hidden">
+                Decoded branch coverage probes for src/checkout.ts
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-id">ID</th>
+                  <th scope="col" class="col-state">State</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col" class="col-line">Line</th>
+                  <th scope="col">Source</th>
+                </tr>
+              </thead>
+              <tbody id="branch-table-body">
+                <tr>
+                  <td colspan="5" class="empty-state">Loading Manifest…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <section class="drawer-stack" aria-label="Runtime diagnostics">
+        <details class="drawer" id="flushes-drawer">
+          <summary class="drawer-summary">
+            <span class="drawer-title" id="flushes-heading"
+              >Flush Payloads</span
+            >
+            <span class="drawer-meta" id="flushes-summary-meta">
+              0 emitted · Base64url bitset
+            </span>
+          </summary>
+
+          <div class="drawer-body">
+            <p class="pane-desc">
+              Cumulative bitset, Build ID, and optional Tenant label emitted on
+              each Flush.
+            </p>
+
+            <ol
+              id="flush-log"
+              class="flush-log"
+              role="list"
+              tabindex="0"
+              aria-labelledby="flushes-heading"
+            >
+              <li class="empty-state">
+                No Flushes emitted yet. Evaluate checkout to emit a Flush.
+              </li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="drawer" id="collector-drawer">
+          <summary class="drawer-summary">
+            <span class="drawer-title" id="collector-heading">
+              Collector Forwarding
+            </span>
+            <span class="drawer-meta" id="collector-summary-meta">
+              off · 127.0.0.1:4100
+            </span>
+          </summary>
+
+          <div class="drawer-body">
+            <p class="pane-desc">
+              Forward each Flush to a local Collector started with
+              <code translate="no">pnpm playground:collector</code>.
+            </p>
+
+            <div class="form">
+              <label class="checkbox-field" for="collector-enabled-checkbox">
+                <input
+                  id="collector-enabled-checkbox"
+                  name="collectorEnabled"
+                  type="checkbox"
+                />
+                <span>Send Flushes to local Collector</span>
+              </label>
+
+              <div class="field">
+                <label for="collector-url-input"
+                  >Collector Flush Endpoint</label
+                >
+                <input
+                  id="collector-url-input"
+                  name="collectorUrl"
+                  type="url"
+                  value="http://127.0.0.1:4100/api/flushes"
+                  placeholder="http://127.0.0.1:4100/api/flushes…"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+
+              <div
+                class="readout"
+                id="collector-status"
+                role="status"
+                aria-live="polite"
+              >
+                Local Collector forwarding is off.
+              </div>
             </div>
           </div>
-          <div id="status-banner" class="banner hidden" role="status"></div>
-          <ol id="flush-log" class="flush-log">
-            <li class="empty-state">
-              No Flushes emitted yet. Evaluate checkout and click Flush Now.
-            </li>
-          </ol>
-        </article>
+        </details>
       </section>
-
-      <section class="card">
-        <h2>Manifest Probes (src/checkout.ts)</h2>
-        <div class="table-wrap">
-          <table class="probe-table">
-            <thead>
-              <tr>
-                <th>Probe ID</th>
-                <th>State</th>
-                <th>Kind</th>
-                <th>Location</th>
-                <th>Branch Hash</th>
-              </tr>
-            </thead>
-            <tbody id="branch-table-body">
-              <tr>
-                <td colspan="5" class="empty-state">Loading Manifest...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
