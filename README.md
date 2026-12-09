@@ -110,12 +110,12 @@ flowchart LR
     end
 ```
 
-## Scope and `0.1.0` Non-Goals
+## Scope and Non-Goals
 
-`coldpath@0.1.0` focuses on boolean branch presence, cross-build persistence, and zero-dependency self-hosting. It intentionally does **not** include:
+`coldpath` focuses on boolean branch presence, cross-build persistence, and zero-dependency self-hosting. It intentionally does **not** include:
 
-- **Productive-outcome classification** (detecting branches that execute but only ever return `null`/fallbacks) — planned for `0.2.0`.
-- **External database adapters** (PostgreSQL, ClickHouse, S3) — the embedded `node:sqlite` store is the only storage backend in `0.1.0`.
+- **Productive-outcome classification** (detecting branches that execute but only ever return `null`/fallbacks) — planned for a future release.
+- **External database adapters** (PostgreSQL, ClickHouse, S3) — the embedded `node:sqlite` store is the only storage backend currently.
 - **CommonJS builds** — `coldpath` is ESM-only, targeting Node `>=22.5.0` and modern bundlers.
 - **Hosted cloud service** — run `coldpath serve` on your own infrastructure or forward flushes to your existing pipeline.
 
