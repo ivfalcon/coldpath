@@ -544,6 +544,7 @@ describe('coldpath CLI binary (dist/cli.js)', () => {
     );
 
     let output = '';
+    let sigtermSent = false;
     const exitCode = await new Promise<number | null>((resolve, reject) => {
       const timeout = setTimeout(() => {
         child.kill('SIGKILL');
@@ -554,7 +555,8 @@ describe('coldpath CLI binary (dist/cli.js)', () => {
 
       child.stdout.on('data', (chunk: Buffer) => {
         output += chunk.toString('utf8');
-        if (output.includes('listening at http://')) {
+        if (!sigtermSent && output.includes('listening at http://')) {
+          sigtermSent = true;
           child.kill('SIGTERM');
         }
       });
