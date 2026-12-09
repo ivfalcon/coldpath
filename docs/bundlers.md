@@ -1,46 +1,46 @@
 # Bundler Recipes
 
-`ramal` ships a single `unplugin` engine behind six subpath exports: `ramal/vite`, `ramal/rollup`, `ramal/rolldown`, `ramal/webpack`, `ramal/rspack`, and `ramal/esbuild`. Every adapter accepts the same `RamalPluginOptions`, injects `__RAMAL_BUILD_ID__` into your bundle (plus `__RAMAL_PROBE_COUNT__` in production builds of Vite, Rollup, Rolldown, Webpack, and Rspack), and writes `.ramal/manifest.json` outside your build output.
+`untrod` ships a single `unplugin` engine behind six subpath exports: `untrod/vite`, `untrod/rollup`, `untrod/rolldown`, `untrod/webpack`, `untrod/rspack`, and `untrod/esbuild`. Every adapter accepts the same `UntrodPluginOptions`, injects `__UNTROD_BUILD_ID__` into your bundle (plus `__UNTROD_PROBE_COUNT__` in production builds of Vite, Rollup, Rolldown, Webpack, and Rspack), and writes `.untrod/manifest.json` outside your build output.
 
 ## Scoping Instrumentation
 
 Start by targeting the specific directories you want to audit (such as legacy adapters or checkout logic) rather than instrumenting your entire codebase on day one:
 
 ```ts
-ramal({
+untrod({
   include: ['src/adapters/**/*.ts', 'src/checkout/**/*.ts'],
   exclude: ['src/generated/**'], // appended to node_modules, *.test.*, *.spec.*
 });
 ```
 
-Passing `include: []` instruments nothing (distinct from the default `include: true`). Asset query imports (`?raw`, `?url`, `?inline`, `?worker`, `?sharedworker`) are always skipped. See the [full plugin option table](./reference.md#ramalbundler) for `buildId`, `manifestPath`, and `root`.
+Passing `include: []` instruments nothing (distinct from the default `include: true`). Asset query imports (`?raw`, `?url`, `?inline`, `?worker`, `?sharedworker`) are always skipped. See the [full plugin option table](./reference.md#untrodbundler) for `buildId`, `manifestPath`, and `root`.
 
-> After adding the bundler plugin, call `initRamal()` once in your application entry to send flushes (see [Quick Start](../README.md#quick-start-vite) or [Production Deployment](./deployment.md)).
+> After adding the bundler plugin, call `initUntrod()` once in your application entry to send flushes (see [Quick Start](../README.md#quick-start-vite) or [Production Deployment](./deployment.md)).
 
 ## Vite
 
 ```ts
 // vite.config.ts
-import { ramal } from 'ramal/vite';
+import { untrod } from 'untrod/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [ramal({ include: ['src/checkout/**/*.ts'] })],
+  plugins: [untrod({ include: ['src/checkout/**/*.ts'] })],
 });
 ```
 
-In `vite dev`, the plugin uses `buildId: 'dev'`, updates `.ramal/manifest.json` as files transform, leaves bitset length dynamic, and also serves the live Manifest at `/__ramal/manifest.json`. In `vite build`, it derives a deterministic `buildId` (or uses `options.buildId`) and writes `.ramal/manifest.json` at `buildEnd`.
+In `vite dev`, the plugin uses `buildId: 'dev'`, updates `.untrod/manifest.json` as files transform, leaves bitset length dynamic, and also serves the live Manifest at `/__untrod/manifest.json`. In `vite build`, it derives a deterministic `buildId` (or uses `options.buildId`) and writes `.untrod/manifest.json` at `buildEnd`.
 
 ## Rollup
 
 ```ts
 // rollup.config.mjs
-import { ramal } from 'ramal/rollup';
+import { untrod } from 'untrod/rollup';
 
 export default {
   input: 'src/index.ts',
   output: { dir: 'dist', format: 'esm', sourcemap: true },
-  plugins: [ramal({ include: ['src/**/*.ts'] })],
+  plugins: [untrod({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -48,12 +48,12 @@ export default {
 
 ```ts
 // rolldown.config.mjs
-import { ramal } from 'ramal/rolldown';
+import { untrod } from 'untrod/rolldown';
 
 export default {
   input: 'src/index.ts',
   output: { dir: 'dist', format: 'esm', sourcemap: true },
-  plugins: [ramal({ include: ['src/**/*.ts'] })],
+  plugins: [untrod({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -61,12 +61,12 @@ export default {
 
 ```ts
 // webpack.config.mjs
-import { ramal } from 'ramal/webpack';
+import { untrod } from 'untrod/webpack';
 
 export default {
   entry: './src/index.ts',
   output: { filename: 'bundle.js', clean: true },
-  plugins: [ramal({ include: ['src/**/*.ts'] })],
+  plugins: [untrod({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -76,12 +76,12 @@ Webpack and Rspack both use `compiler.context` as the default `root` when `optio
 
 ```ts
 // rspack.config.mjs
-import { ramal } from 'ramal/rspack';
+import { untrod } from 'untrod/rspack';
 
 export default {
   entry: './src/index.ts',
   output: { filename: 'bundle.js', clean: true },
-  plugins: [ramal({ include: ['src/**/*.ts'] })],
+  plugins: [untrod({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -89,7 +89,7 @@ export default {
 
 ```ts
 // build.mjs
-import { ramal } from 'ramal/esbuild';
+import { untrod } from 'untrod/esbuild';
 import { build } from 'esbuild';
 
 await build({
@@ -98,7 +98,7 @@ await build({
   format: 'esm',
   sourcemap: true,
   outfile: 'dist/bundle.js',
-  plugins: [ramal({ include: ['src/**/*.ts'] })],
+  plugins: [untrod({ include: ['src/**/*.ts'] })],
 });
 ```
 

@@ -10,11 +10,11 @@ import {
   createBuildSession,
   injectBuildMetadata,
   type BuildSession,
-  type RamalPluginOptions,
+  type UntrodPluginOptions,
 } from './build-session.ts';
 
-const PLUGIN_NAME = 'ramal';
-const DEV_MANIFEST_ENDPOINT = '/__ramal/manifest.json';
+const PLUGIN_NAME = 'untrod';
+const DEV_MANIFEST_ENDPOINT = '/__untrod/manifest.json';
 const JS_ASSET_PATTERN = /\.[cm]?js$/i;
 
 interface MutableSourceMap {
@@ -136,14 +136,14 @@ function wireWebpackLikeCompiler(
 }
 
 /**
- * Shared `unplugin` instance backing all `ramal/<bundler>` subpath adapters.
+ * Shared `unplugin` instance backing all `untrod/<bundler>` subpath adapters.
  * Instruments project branches during `transform`, injects build metadata into
- * emitted chunks/assets, and writes `.ramal/manifest.json` outside build output.
+ * emitted chunks/assets, and writes `.untrod/manifest.json` outside build output.
  */
-export const ramalUnplugin: UnpluginInstance<
-  RamalPluginOptions | undefined,
+export const untrodUnplugin: UnpluginInstance<
+  UntrodPluginOptions | undefined,
   false
-> = createUnplugin((options?: RamalPluginOptions) => {
+> = createUnplugin((options?: UntrodPluginOptions) => {
   const session = createBuildSession(options);
   let isViteServe = false;
   let devWriteQueue: Promise<void> = Promise.resolve();
@@ -218,7 +218,7 @@ export const ramalUnplugin: UnpluginInstance<
         session.setDefaultBuildId('dev');
         return {
           define: {
-            __RAMAL_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
+            __UNTROD_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
           },
         };
       },
@@ -264,7 +264,7 @@ export const ramalUnplugin: UnpluginInstance<
         session.setDefaultBuildId(randomBytes(8).toString('hex'));
         esbuildOptions.define = {
           ...esbuildOptions.define,
-          __RAMAL_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
+          __UNTROD_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
         };
       },
     },

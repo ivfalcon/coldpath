@@ -1,5 +1,5 @@
-import type { Manifest, Probe } from 'ramal';
-import { createBitset, encodeBitset, recordHit } from 'ramal/bitset';
+import type { Manifest, Probe } from 'untrod';
+import { createBitset, encodeBitset, recordHit } from 'untrod/bitset';
 import { describe, expect, test } from 'vitest';
 
 import { decodeCoverage } from './coverage.ts';

@@ -5,7 +5,7 @@ import { importX } from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['**/dist/', 'coverage/', '**/.ramal/'] },
+  { ignores: ['**/dist/', 'coverage/', '**/.untrod/'] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

@@ -32,7 +32,7 @@ import {
 type FileReport = FileReportRecord;
 type LegendFilterKey = keyof LegendFilterState;
 
-const API_KEY_STORAGE_KEY = 'ramal.apiKey';
+const API_KEY_STORAGE_KEY = 'untrod.apiKey';
 const HOVER_CLOSE_DELAY_MS = 160;
 
 function safeGetApiKey(): string | null {
@@ -729,7 +729,7 @@ function bootViewer(): void {
         if (result.status === 401) {
           openAuthDialog(
             apiKey !== null
-              ? 'Invalid API key. Please check RAMAL_API_KEY and try again.'
+              ? 'Invalid API key. Please check UNTROD_API_KEY and try again.'
               : 'This Collector requires an API key.',
           );
           return;

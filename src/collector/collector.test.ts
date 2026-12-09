@@ -9,7 +9,7 @@ import { createBitset, encodeBitset, recordHit } from '../core/bitset.ts';
 import { instrument } from '../core/instrument.ts';
 import { buildManifest, type Manifest } from '../core/manifest.ts';
 import { createHttpTransport } from '../runtime/http-transport.ts';
-import { __rml, initRamal } from '../runtime/runtime.ts';
+import { __utd, initUntrod } from '../runtime/runtime.ts';
 import {
   createCollector,
   type Collector,
@@ -38,7 +38,7 @@ async function startCollector(
 }
 
 async function createTempDir(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'ramal-collector-'));
+  const dir = await mkdtemp(join(tmpdir(), 'untrod-collector-'));
   tempDirs.push(dir);
   return dir;
 }
@@ -138,7 +138,7 @@ describe('createCollector', () => {
   describe('when ingesting manifests and flushes end-to-end', () => {
     test('should record runtime hits from instrumented code via createHttpTransport and persist across restarts', async () => {
       const dir = await createTempDir();
-      const dbPath = join(dir, 'nested', 'ramal.sqlite');
+      const dbPath = join(dir, 'nested', 'untrod.sqlite');
       const sourceFixture = [
         'export function routePayment(useLegacy) {',
         '  if (useLegacy) {',
@@ -171,7 +171,7 @@ describe('createCollector', () => {
         const httpTransport = createHttpTransport(
           `${collector.url}/api/flushes`,
         );
-        const handle = initRamal({
+        const handle = initUntrod({
           buildId: manifest.buildId,
           probeCount: manifest.probes.length,
           tenant: 'acme',
@@ -188,7 +188,7 @@ describe('createCollector', () => {
         // Execute only the non-legacy branch (implicit-else probe).
         const outcome: unknown = runInNewContext(
           `${code.replace('export function', 'function')}\nroutePayment(false);`,
-          { __rml },
+          { __utd },
         );
         expect(outcome).toBe('modern');
 

@@ -1,6 +1,6 @@
-import type { Manifest, Probe } from 'ramal';
-import { decodeBitset, hasHit } from 'ramal/bitset';
-import type { FlushPayload } from 'ramal/runtime';
+import type { Manifest, Probe } from 'untrod';
+import { decodeBitset, hasHit } from 'untrod/bitset';
+import type { FlushPayload } from 'untrod/runtime';
 
 export type BranchCoverageState = 'warm' | 'cold';
 

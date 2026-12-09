@@ -19,7 +19,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PLAYGROUND_ROOT = resolve(REPO_ROOT, 'playground');
 const PLAYGROUND_MANIFEST_PATH = resolve(
   PLAYGROUND_ROOT,
-  '.ramal/manifest.json',
+  '.untrod/manifest.json',
 );
 
 interface SubpathExportTarget {
@@ -52,13 +52,13 @@ const EXPECTED_SUBPATH_EXPORTS: Readonly<Record<string, readonly string[]>> = {
     'hasHit',
     'recordHit',
   ],
-  './runtime': ['__rml', 'createHttpTransport', 'initRamal'],
-  './vite': ['ramal'],
-  './rollup': ['ramal'],
-  './rolldown': ['ramal'],
-  './webpack': ['ramal'],
-  './rspack': ['ramal'],
-  './esbuild': ['ramal'],
+  './runtime': ['__utd', 'createHttpTransport', 'initUntrod'],
+  './vite': ['untrod'],
+  './rollup': ['untrod'],
+  './rolldown': ['untrod'],
+  './webpack': ['untrod'],
+  './rspack': ['untrod'],
+  './esbuild': ['untrod'],
   './collector': ['OBSERVATION_WINDOWS', 'createCollector'],
 };
 
@@ -100,9 +100,9 @@ describe('package exports', () => {
       expect(pkg.private).toBeUndefined();
       expect(pkg.license).toBe('MIT');
       expect(pkg.repository?.url).toBe(
-        'git+https://github.com/ivfalcon/ramal.git',
+        'git+https://github.com/ivfalcon/untrod.git',
       );
-      expect(pkg.bin?.['ramal']).toBe('dist/cli.js');
+      expect(pkg.bin?.['untrod']).toBe('dist/cli.js');
       expect(pkg.sideEffects).toBe(false);
       expect(pkg.files).toEqual(['dist', 'README.md', 'LICENSE']);
       expect(Object.keys(pkg.exports ?? {}).sort()).toEqual(
@@ -141,10 +141,10 @@ describe('package exports', () => {
     });
   });
 
-  describe('when building the interactive playground with ramal/vite', () => {
+  describe('when building the interactive playground with untrod/vite', () => {
     test('should emit a fresh Manifest outside public build output and inject Build ID into the bundle', async () => {
       const previousManifest = await readOptionalFile(PLAYGROUND_MANIFEST_PATH);
-      const tempOutDir = await mkdtemp(join(tmpdir(), 'ramal-playground-'));
+      const tempOutDir = await mkdtemp(join(tmpdir(), 'untrod-playground-'));
 
       try {
         await rm(PLAYGROUND_MANIFEST_PATH, { force: true });
@@ -174,7 +174,8 @@ describe('package exports', () => {
         const emittedFiles = await listFilesRecursively(tempOutDir);
         expect(
           emittedFiles.some(
-            (file) => file.endsWith('manifest.json') || file.includes('.ramal'),
+            (file) =>
+              file.endsWith('manifest.json') || file.includes('.untrod'),
           ),
         ).toBe(false);
 
@@ -186,8 +187,8 @@ describe('package exports', () => {
         );
         const combinedJs = bundleContents.join('\n');
         expect(combinedJs).toContain(parsed.value.buildId);
-        expect(combinedJs).not.toContain('__RAMAL_BUILD_ID__');
-        expect(combinedJs).not.toContain('__RAMAL_PROBE_COUNT__');
+        expect(combinedJs).not.toContain('__UNTROD_BUILD_ID__');
+        expect(combinedJs).not.toContain('__UNTROD_PROBE_COUNT__');
       } finally {
         await rm(tempOutDir, { recursive: true, force: true });
         if (previousManifest !== undefined) {

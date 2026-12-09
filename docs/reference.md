@@ -1,38 +1,38 @@
 # API, CLI & Schema Reference
 
-Exact public surface of `ramal` (`ESM`, Node `>=22.5.0`).
+Exact public surface of `untrod` (`ESM`, Node `>=22.5.0`).
 
 ## Subpath Exports
 
-| Import            | Environment    | Purpose                                                                                          |
-| :---------------- | :------------- | :----------------------------------------------------------------------------------------------- |
-| `ramal`           | Node           | Core AST instrumentation (`instrument`) and Manifest helpers (`buildManifest`, `parseManifest`). |
-| `ramal/bitset`    | Universal      | Pure `Uint8Array` bitset primitives and unpadded Base64url encoding/decoding.                    |
-| `ramal/runtime`   | Browser / Node | Zero-dependency runtime (`__rml`, `initRamal`) and tree-shakeable `createHttpTransport`.         |
-| `ramal/vite`      | Node           | Vite plugin (`ramal`).                                                                           |
-| `ramal/rollup`    | Node           | Rollup plugin (`ramal`).                                                                         |
-| `ramal/rolldown`  | Node           | Rolldown plugin (`ramal`).                                                                       |
-| `ramal/webpack`   | Node           | Webpack plugin (`ramal`).                                                                        |
-| `ramal/rspack`    | Node           | Rspack plugin (`ramal`).                                                                         |
-| `ramal/esbuild`   | Node           | esbuild plugin (`ramal`).                                                                        |
-| `ramal/collector` | Node           | Embedded `node:sqlite` HTTP Collector (`createCollector`, `OBSERVATION_WINDOWS`).                |
+| Import             | Environment    | Purpose                                                                                          |
+| :----------------- | :------------- | :----------------------------------------------------------------------------------------------- |
+| `untrod`           | Node           | Core AST instrumentation (`instrument`) and Manifest helpers (`buildManifest`, `parseManifest`). |
+| `untrod/bitset`    | Universal      | Pure `Uint8Array` bitset primitives and unpadded Base64url encoding/decoding.                    |
+| `untrod/runtime`   | Browser / Node | Zero-dependency runtime (`__utd`, `initUntrod`) and tree-shakeable `createHttpTransport`.        |
+| `untrod/vite`      | Node           | Vite plugin (`untrod`).                                                                          |
+| `untrod/rollup`    | Node           | Rollup plugin (`untrod`).                                                                        |
+| `untrod/rolldown`  | Node           | Rolldown plugin (`untrod`).                                                                      |
+| `untrod/webpack`   | Node           | Webpack plugin (`untrod`).                                                                       |
+| `untrod/rspack`    | Node           | Rspack plugin (`untrod`).                                                                        |
+| `untrod/esbuild`   | Node           | esbuild plugin (`untrod`).                                                                       |
+| `untrod/collector` | Node           | Embedded `node:sqlite` HTTP Collector (`createCollector`, `OBSERVATION_WINDOWS`).                |
 
 ---
 
-## `ramal/runtime`
+## `untrod/runtime`
 
-### `initRamal(options: RamalInitOptions): RamalHandle`
+### `initUntrod(options: UntrodInitOptions): UntrodHandle`
 
-Configures Flush delivery and lifecycle listeners. Calling `initRamal` again disposes any previously active session first. Throws `RangeError` on invalid options.
+Configures Flush delivery and lifecycle listeners. Calling `initUntrod` again disposes any previously active session first. Throws `RangeError` on invalid options.
 
-| Option            | Type                                               | Default                          | Description                                                                                      |
-| :---------------- | :------------------------------------------------- | :------------------------------- | :----------------------------------------------------------------------------------------------- |
-| `transport`       | `(payload: FlushPayload) => void \| Promise<void>` | _required_                       | Delivery function for Flush payloads.                                                            |
-| `tenant`          | `string \| (() => string \| undefined)`            | `undefined`                      | Static Tenant label or live getter evaluated on each Flush. Blank values are omitted.            |
-| `sampleRate`      | `number`                                           | `1`                              | Session sampling ratio in `[0, 1]`. Unsampled sessions drop hits and return a no-op handle.      |
-| `flushIntervalMs` | `number`                                           | `undefined`                      | Optional periodic Flush interval in milliseconds (finite, `> 0`). Timer is `unref()`-ed in Node. |
-| `buildId`         | `string`                                           | injected `__RAMAL_BUILD_ID__`    | Overrides build-time Build ID. If missing, returns a no-op handle.                               |
-| `probeCount`      | `number`                                           | injected `__RAMAL_PROBE_COUNT__` | Overrides total Probe count for exact bitset byte padding.                                       |
+| Option            | Type                                               | Default                           | Description                                                                                      |
+| :---------------- | :------------------------------------------------- | :-------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `transport`       | `(payload: FlushPayload) => void \| Promise<void>` | _required_                        | Delivery function for Flush payloads.                                                            |
+| `tenant`          | `string \| (() => string \| undefined)`            | `undefined`                       | Static Tenant label or live getter evaluated on each Flush. Blank values are omitted.            |
+| `sampleRate`      | `number`                                           | `1`                               | Session sampling ratio in `[0, 1]`. Unsampled sessions drop hits and return a no-op handle.      |
+| `flushIntervalMs` | `number`                                           | `undefined`                       | Optional periodic Flush interval in milliseconds (finite, `> 0`). Timer is `unref()`-ed in Node. |
+| `buildId`         | `string`                                           | injected `__UNTROD_BUILD_ID__`    | Overrides build-time Build ID. If missing, returns a no-op handle.                               |
+| `probeCount`      | `number`                                           | injected `__UNTROD_PROBE_COUNT__` | Overrides total Probe count for exact bitset byte padding.                                       |
 
 Returns `{ flush(): void, dispose(): void }`.
 
@@ -44,36 +44,36 @@ Tree-shakeable HTTP/Beacon Transport. Uses `navigator.sendBeacon` when no custom
 | :-------- | :--------------------------------- | :---------- | :-------------------------------------------------------------------------- |
 | `headers` | `Readonly<Record<string, string>>` | `undefined` | Extra HTTP headers. When non-empty, bypasses `sendBeacon` and uses `fetch`. |
 
-### `__rml(probeId: number): void`
+### `__utd(probeId: number): void`
 
 Called by instrumented code to record a hit in the cumulative bitset. Never throws on invalid or out-of-range IDs.
 
 ---
 
-## `ramal/<bundler>`
+## `untrod/<bundler>`
 
-All six bundler subpaths export `ramal(options?: RamalPluginOptions)`.
+All six bundler subpaths export `untrod(options?: UntrodPluginOptions)`.
 
 | Option         | Type                    | Default                                                               | Description                                                                           |
 | :------------- | :---------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
 | `include`      | `true \| FilterPattern` | `true`                                                                | Files to instrument (`string`, `RegExp`, or array). `[]` matches nothing.             |
 | `exclude`      | `FilterPattern`         | `undefined`                                                           | Additional exclusions appended to `**/node_modules/**`, `**/*.test.*`, `**/*.spec.*`. |
 | `buildId`      | `string`                | content hash (`'dev'` in `vite dev`, random 16-char hex in `esbuild`) | Explicit non-empty Build ID without surrounding whitespace.                           |
-| `manifestPath` | `string`                | `'.ramal/manifest.json'`                                              | Output path for the Manifest JSON, relative to `root`.                                |
+| `manifestPath` | `string`                | `'.untrod/manifest.json'`                                             | Output path for the Manifest JSON, relative to `root`.                                |
 | `root`         | `string`                | bundler root / `process.cwd()`                                        | Project root for relative `filePath` values and `manifestPath` resolution.            |
 
 ---
 
-## `ramal` (Core) & `ramal/bitset`
+## `untrod` (Core) & `untrod/bitset`
 
 ### `instrument(code: string, filePath: string, options?: InstrumentOptions): InstrumentResult`
 
-Parses JS/TS/JSX/TSX via `oxc-parser` and injects `__rml(...)` probes with `magic-string`. Returns `{ ok: true, value: { code, map, probes } }` or `{ ok: false, reason: 'parse-error', errors }`.
+Parses JS/TS/JSX/TSX via `oxc-parser` and injects `__utd(...)` probes with `magic-string`. Returns `{ ok: true, value: { code, map, probes } }` or `{ ok: false, reason: 'parse-error', errors }`.
 
-| Option          | Type              | Default           | Description                                                             |
-| :-------------- | :---------------- | :---------------- | :---------------------------------------------------------------------- |
-| `startProbeId`  | `number`          | `0`               | First `probeId` to assign (non-negative safe integer).                  |
-| `runtimeImport` | `string \| false` | `'ramal/runtime'` | Module specifier for injected `import { __rml }`. Pass `false` to omit. |
+| Option          | Type              | Default            | Description                                                             |
+| :-------------- | :---------------- | :----------------- | :---------------------------------------------------------------------- |
+| `startProbeId`  | `number`          | `0`                | First `probeId` to assign (non-negative safe integer).                  |
+| `runtimeImport` | `string \| false` | `'untrod/runtime'` | Module specifier for injected `import { __utd }`. Pass `false` to omit. |
 
 ### `buildManifest(probes: readonly Probe[], options?: BuildManifestOptions): Manifest`
 
@@ -85,7 +85,7 @@ Strictly validates an untrusted Manifest JSON string or object without throwing.
 
 Also exports constants `BRANCH_KINDS` (the 11 supported `BranchKind` literals) and `MANIFEST_VERSION` (`1`).
 
-### `ramal/bitset`
+### `untrod/bitset`
 
 | Function       | Signature                                                                                           | Notes                                                                |
 | :------------- | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
@@ -97,48 +97,48 @@ Also exports constants `BRANCH_KINDS` (the 11 supported `BranchKind` literals) a
 
 ---
 
-## `ramal/collector`
+## `untrod/collector`
 
 ### `createCollector(options?: CollectorOptions): Promise<Collector>`
 
 Starts the HTTP Collector and opens its `node:sqlite` store. Returns `{ url, port, ingestManifest(manifest), close() }`.
 
-| Option             | Type                                     | Default                 | Description                                                                 |
-| :----------------- | :--------------------------------------- | :---------------------- | :-------------------------------------------------------------------------- |
-| `port`             | `number`                                 | `4100`                  | TCP port (`0` selects an ephemeral port).                                   |
-| `host`             | `string`                                 | `'127.0.0.1'`           | Interface host to bind.                                                     |
-| `dbPath`           | `string`                                 | `'.ramal/ramal.sqlite'` | SQLite file path or `':memory:'`.                                           |
-| `rootDir`          | `string`                                 | `process.cwd()`         | Root directory for `realpath`-contained source file reads.                  |
-| `apiKey`           | `string`                                 | `undefined`             | Shared Bearer secret for `/api/manifests`, `/api/report`, and `/api/files`. |
-| `requireFlushAuth` | `boolean`                                | `false`                 | Also require Bearer `apiKey` on `POST /api/flushes`. Requires `apiKey`.     |
-| `corsOrigin`       | `boolean \| string \| readonly string[]` | `false`                 | `false`, `true` (reflect origin), `'*'`, single origin, or allowlist.       |
-| `maxFlushBytes`    | `number`                                 | `262144` (256 KiB)      | Streaming byte ceiling for `POST /api/flushes` (`413` on exceed).           |
-| `maxManifestBytes` | `number`                                 | `10485760` (10 MiB)     | Streaming byte ceiling for `POST /api/manifests` (`413` on exceed).         |
-| `now`              | `() => number`                           | `Date.now`              | Injectable epoch-millisecond clock.                                         |
+| Option             | Type                                     | Default                   | Description                                                                 |
+| :----------------- | :--------------------------------------- | :------------------------ | :-------------------------------------------------------------------------- |
+| `port`             | `number`                                 | `4100`                    | TCP port (`0` selects an ephemeral port).                                   |
+| `host`             | `string`                                 | `'127.0.0.1'`             | Interface host to bind.                                                     |
+| `dbPath`           | `string`                                 | `'.untrod/untrod.sqlite'` | SQLite file path or `':memory:'`.                                           |
+| `rootDir`          | `string`                                 | `process.cwd()`           | Root directory for `realpath`-contained source file reads.                  |
+| `apiKey`           | `string`                                 | `undefined`               | Shared Bearer secret for `/api/manifests`, `/api/report`, and `/api/files`. |
+| `requireFlushAuth` | `boolean`                                | `false`                   | Also require Bearer `apiKey` on `POST /api/flushes`. Requires `apiKey`.     |
+| `corsOrigin`       | `boolean \| string \| readonly string[]` | `false`                   | `false`, `true` (reflect origin), `'*'`, single origin, or allowlist.       |
+| `maxFlushBytes`    | `number`                                 | `262144` (256 KiB)        | Streaming byte ceiling for `POST /api/flushes` (`413` on exceed).           |
+| `maxManifestBytes` | `number`                                 | `10485760` (10 MiB)       | Streaming byte ceiling for `POST /api/manifests` (`413` on exceed).         |
+| `now`              | `() => number`                           | `Date.now`                | Injectable epoch-millisecond clock.                                         |
 
 Also exports `OBSERVATION_WINDOWS = ['all', '7d', '30d', '90d'] as const`.
 
 ---
 
-## CLI (`ramal`)
+## CLI (`untrod`)
 
 ```text
-ramal dev [options]     Local Collector (127.0.0.1:4100), permissive CORS, watches local Manifest
-ramal serve [options]   Self-hosted Collector (127.0.0.1:4100), RAMAL_API_KEY auth, explicit CORS
+untrod dev [options]     Local Collector (127.0.0.1:4100), permissive CORS, watches local Manifest
+untrod serve [options]   Self-hosted Collector (127.0.0.1:4100), UNTROD_API_KEY auth, explicit CORS
 ```
 
-| Flag                   | Commands       | Default                | Description                                            |
-| :--------------------- | :------------- | :--------------------- | :----------------------------------------------------- |
-| `--port <number>`      | `dev`, `serve` | `4100`                 | TCP port (`0`–`65535`).                                |
-| `--host <address>`     | `dev`, `serve` | `127.0.0.1`            | Bind address. Warns on non-loopback without auth.      |
-| `--db <path>`          | `dev`, `serve` | `.ramal/ramal.sqlite`  | SQLite path (resolved under `--root`) or `:memory:`.   |
-| `--root <dir>`         | `dev`, `serve` | current directory      | Project root for source reads and relative defaults.   |
-| `--manifest <path>`    | `dev`          | `.ramal/manifest.json` | Local Manifest JSON path to auto-load and watch.       |
-| `--cors-origin <url>`  | `serve`        | disabled               | Allowed CORS origin (repeatable, or `"*"` alone).      |
-| `--require-flush-auth` | `serve`        | `false`                | Require Bearer `RAMAL_API_KEY` on `POST /api/flushes`. |
-| `-h, --help`           | all            | —                      | Print CLI usage.                                       |
+| Flag                   | Commands       | Default                 | Description                                             |
+| :--------------------- | :------------- | :---------------------- | :------------------------------------------------------ |
+| `--port <number>`      | `dev`, `serve` | `4100`                  | TCP port (`0`–`65535`).                                 |
+| `--host <address>`     | `dev`, `serve` | `127.0.0.1`             | Bind address. Warns on non-loopback without auth.       |
+| `--db <path>`          | `dev`, `serve` | `.untrod/untrod.sqlite` | SQLite path (resolved under `--root`) or `:memory:`.    |
+| `--root <dir>`         | `dev`, `serve` | current directory       | Project root for source reads and relative defaults.    |
+| `--manifest <path>`    | `dev`          | `.untrod/manifest.json` | Local Manifest JSON path to auto-load and watch.        |
+| `--cors-origin <url>`  | `serve`        | disabled                | Allowed CORS origin (repeatable, or `"*"` alone).       |
+| `--require-flush-auth` | `serve`        | `false`                 | Require Bearer `UNTROD_API_KEY` on `POST /api/flushes`. |
+| `-h, --help`           | all            | —                       | Print CLI usage.                                        |
 
-Environment variable (`serve`): `RAMAL_API_KEY` — Bearer secret protecting `/api/manifests`, `/api/report`, and `/api/files`.
+Environment variable (`serve`): `UNTROD_API_KEY` — Bearer secret protecting `/api/manifests`, `/api/report`, and `/api/files`.
 
 ---
 
@@ -146,7 +146,7 @@ Environment variable (`serve`): `RAMAL_API_KEY` — Bearer secret protecting `/a
 
 All responses include `x-content-type-options: nosniff` and a strict Content Security Policy (`default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'`).
 
-| Method & Path                       | Auth (`serve` with `RAMAL_API_KEY`)  | Description                                                                                                  |
+| Method & Path                       | Auth (`serve` with `UNTROD_API_KEY`) | Description                                                                                                  |
 | :---------------------------------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------- |
 | `GET /`                             | Public                               | Serves the Web Viewer HTML (prompts for API key if protected).                                               |
 | `GET /viewer.css`, `GET /viewer.js` | Public                               | Serves static Web Viewer stylesheet and script.                                                              |

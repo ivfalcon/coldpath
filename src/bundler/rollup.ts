@@ -1,6 +1,6 @@
-import { ramalUnplugin } from './plugin.ts';
+import { untrodUnplugin } from './plugin.ts';
 
-export type { RamalPluginOptions, FilterPattern } from './build-session.ts';
+export type { UntrodPluginOptions, FilterPattern } from './build-session.ts';
 
-/** Rollup plugin for `ramal` branch instrumentation and Manifest emission. */
-export const ramal = ramalUnplugin.rollup;
+/** Rollup plugin for `untrod` branch instrumentation and Manifest emission. */
+export const untrod = untrodUnplugin.rollup;

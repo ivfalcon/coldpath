@@ -1,6 +1,6 @@
 # Testing Standards (Vitest)
 
-Rules for writing high-signal, maintainable tests in `ramal`.
+Rules for writing high-signal, maintainable tests in `untrod`.
 
 ## Process
 

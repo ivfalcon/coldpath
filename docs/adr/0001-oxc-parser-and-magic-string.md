@@ -1,6 +1,6 @@
 # Parse with `oxc-parser` and patch source text with `magic-string`
 
-`ramal` instruments TypeScript, JavaScript, and JSX files during build time in Node and CI bundlers. We parse source files into standard ESTree ASTs using `oxc-parser` solely to locate control-flow spans, and inject probes directly into the original source string with `magic-string` so untouched formatting and exact VLQ source maps are preserved at native Rust parsing speeds.
+`untrod` instruments TypeScript, JavaScript, and JSX files during build time in Node and CI bundlers. We parse source files into standard ESTree ASTs using `oxc-parser` solely to locate control-flow spans, and inject probes directly into the original source string with `magic-string` so untouched formatting and exact VLQ source maps are preserved at native Rust parsing speeds.
 
 ## Considered Options
 

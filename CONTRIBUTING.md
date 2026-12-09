@@ -1,6 +1,6 @@
-# Contributing to `ramal`
+# Contributing to `untrod`
 
-Thanks for your interest in contributing. `ramal` optimizes in strict order for **simple, correct, and fast** code built around small interfaces and deep modules.
+Thanks for your interest in contributing. `untrod` optimizes in strict order for **simple, correct, and fast** code built around small interfaces and deep modules.
 
 ## Prerequisites
 
@@ -10,8 +10,8 @@ Thanks for your interest in contributing. `ramal` optimizes in strict order for 
 ## Local Setup
 
 ```bash
-git clone https://github.com/ivfalcon/ramal.git
-cd ramal
+git clone https://github.com/ivfalcon/untrod.git
+cd untrod
 pnpm install
 pnpm check
 ```
@@ -27,7 +27,7 @@ pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && vitest run
 To test instrumentation, runtime flushes, and the Web Viewer together:
 
 ```bash
-# Terminal 1 — build ramal and start the local Collector watching playground/.ramal/manifest.json
+# Terminal 1 — build untrod and start the local Collector watching playground/.untrod/manifest.json
 pnpm build && pnpm playground:collector
 
 # Terminal 2 — start the instrumented Vite playground app
@@ -48,7 +48,7 @@ Before writing code, review the project conventions:
 
 - Pin dev tooling to exact versions: `pnpm add -D -E <pkg>`.
 - Keep caret (`^`) ranges for published runtime `dependencies` and `peerDependencies`.
-- Keep `src/runtime/` zero-dependency and within its gzipped size budgets (`<=1.5 KB` core, `<=512 B` `__rml` hot path, enforced by `src/runtime/size-budget.test.ts`).
+- Keep `src/runtime/` zero-dependency and within its gzipped size budgets (`<=1.5 KB` core, `<=512 B` `__utd` hot path, enforced by `src/runtime/size-budget.test.ts`).
 
 ## Pull Requests
 

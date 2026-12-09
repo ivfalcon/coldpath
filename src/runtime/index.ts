@@ -1,8 +1,8 @@
 export {
-  __rml,
-  initRamal,
-  type RamalHandle,
-  type RamalInitOptions,
+  __utd,
+  initUntrod,
+  type UntrodHandle,
+  type UntrodInitOptions,
   type FlushPayload,
   type TenantSource,
   type Transport,

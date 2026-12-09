@@ -7,7 +7,7 @@ export const VIEWER_HTML = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>ramal: Production Branch Radar</title>
+  <title>untrod: Production Branch Radar</title>
   <link rel="stylesheet" href="/viewer.css">
 </head>
 <body>
@@ -16,7 +16,7 @@ export const VIEWER_HTML = `<!doctype html>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
-      <h1 class="brand-title">ramal</h1>
+      <h1 class="brand-title">untrod</h1>
     </div>
 
     <div class="topbar-controls" role="group" aria-label="Report filters">
@@ -126,7 +126,7 @@ export const VIEWER_HTML = `<!doctype html>
 
   <div class="help-popover" id="help-popover" role="dialog" aria-labelledby="help-popover-title" hidden>
     <div class="help-popover-head">
-      <h2 id="help-popover-title">Reading ramal results</h2>
+      <h2 id="help-popover-title">Reading untrod results</h2>
       <button type="button" class="btn-subtle" id="help-close-btn" aria-label="Close help">Esc</button>
     </div>
     <ul>
