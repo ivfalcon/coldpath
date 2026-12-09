@@ -34,7 +34,7 @@
     "LICENSE"
   ],
   "bin": {
-    "coldpath": "./dist/cli.js"
+    "coldpath": "dist/cli.js"
   },
   "exports": {
     ".": {
