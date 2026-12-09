@@ -102,7 +102,7 @@ describe('package exports', () => {
       expect(pkg.repository?.url).toBe(
         'git+https://github.com/ivfalcon/coldpath.git',
       );
-      expect(pkg.bin?.['coldpath']).toBe('./dist/cli.js');
+      expect(pkg.bin?.['coldpath']).toBe('dist/cli.js');
       expect(pkg.sideEffects).toBe(false);
       expect(pkg.files).toEqual(['dist', 'README.md', 'LICENSE']);
       expect(Object.keys(pkg.exports ?? {}).sort()).toEqual(
