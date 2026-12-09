@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`ramal` is a lightweight production branch-coverage and dead-code radar for TypeScript and JavaScript.
+`untrod` is a lightweight production branch-coverage and dead-code radar for TypeScript and JavaScript.
 
 ## Engineering Stance
 

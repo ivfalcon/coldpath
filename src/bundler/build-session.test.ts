@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createBuildSession, injectBuildMetadata } from './build-session.ts';
 
-const PROJECT_ROOT_FIXTURE = path.resolve('/tmp/ramal-project');
+const PROJECT_ROOT_FIXTURE = path.resolve('/tmp/untrod-project');
 
 describe('createBuildSession()', () => {
   describe('when given invalid options', () => {
@@ -21,18 +21,18 @@ describe('createBuildSession()', () => {
   });
 
   describe('when resolving manifestPath and root', () => {
-    test('should default manifestPath to .ramal/manifest.json under root and respect explicit manifestPath', () => {
+    test('should default manifestPath to .untrod/manifest.json under root and respect explicit manifestPath', () => {
       const defaultSession = createBuildSession({ root: PROJECT_ROOT_FIXTURE });
       expect(defaultSession.getManifestPath()).toBe(
-        path.join(PROJECT_ROOT_FIXTURE, '.ramal', 'manifest.json'),
+        path.join(PROJECT_ROOT_FIXTURE, '.untrod', 'manifest.json'),
       );
 
       const relativeManifestSession = createBuildSession({
         root: PROJECT_ROOT_FIXTURE,
-        manifestPath: 'artifacts/ramal.json',
+        manifestPath: 'artifacts/untrod.json',
       });
       expect(relativeManifestSession.getManifestPath()).toBe(
-        path.join(PROJECT_ROOT_FIXTURE, 'artifacts', 'ramal.json'),
+        path.join(PROJECT_ROOT_FIXTURE, 'artifacts', 'untrod.json'),
       );
 
       const absoluteManifestPath = path.resolve(
@@ -53,12 +53,12 @@ describe('createBuildSession()', () => {
       const implicitRootSession = createBuildSession();
       implicitRootSession.setDefaultRoot(bundlerRootFixture);
       expect(implicitRootSession.getManifestPath()).toBe(
-        path.join(bundlerRootFixture, '.ramal', 'manifest.json'),
+        path.join(bundlerRootFixture, '.untrod', 'manifest.json'),
       );
 
       implicitRootSession.reset();
       expect(implicitRootSession.getManifestPath()).toBe(
-        path.join(bundlerRootFixture, '.ramal', 'manifest.json'),
+        path.join(bundlerRootFixture, '.untrod', 'manifest.json'),
       );
 
       const explicitRootSession = createBuildSession({
@@ -66,7 +66,7 @@ describe('createBuildSession()', () => {
       });
       explicitRootSession.setDefaultRoot(bundlerRootFixture);
       expect(explicitRootSession.getManifestPath()).toBe(
-        path.join(PROJECT_ROOT_FIXTURE, '.ramal', 'manifest.json'),
+        path.join(PROJECT_ROOT_FIXTURE, '.untrod', 'manifest.json'),
       );
     });
   });
@@ -97,7 +97,7 @@ describe('createBuildSession()', () => {
         projectFile('src/styles/app.css'),
         projectFile('package.json'),
         path.resolve('/tmp/other-workspace/src/outside.ts'),
-        '\0virtual:ramal-helper.ts',
+        '\0virtual:untrod-helper.ts',
         `${projectFile('src/checkout/pricing.ts')}?raw`,
         `${projectFile('src/checkout/pricing.ts')}?url`,
         `${projectFile('src/checkout/pricing.ts')}?inline`,
@@ -286,7 +286,7 @@ describe('createBuildSession()', () => {
 });
 
 describe('injectBuildMetadata()', () => {
-  describe('when chunk code contains no ramal metadata placeholders', () => {
+  describe('when chunk code contains no untrod metadata placeholders', () => {
     test('should return null without modifying the chunk', () => {
       const result = injectBuildMetadata('export const answer = 42;\n', {
         buildId: 'a1b2c3d4e5f60708',
@@ -296,12 +296,12 @@ describe('injectBuildMetadata()', () => {
     });
   });
 
-  describe('when chunk code contains __RAMAL_BUILD_ID__ or __RAMAL_PROBE_COUNT__', () => {
+  describe('when chunk code contains __UNTROD_BUILD_ID__ or __UNTROD_PROBE_COUNT__', () => {
     test('should replace exact identifier occurrences and return updated code with a source map', () => {
       const chunkFixture = [
-        'const id = typeof __RAMAL_BUILD_ID__ !== "undefined" ? __RAMAL_BUILD_ID__ : "";',
-        'const count = typeof __RAMAL_PROBE_COUNT__ !== "undefined" ? __RAMAL_PROBE_COUNT__ : 0;',
-        'const untouched = MY__RAMAL_BUILD_ID__ + __RAMAL_PROBE_COUNT___EXTRA;',
+        'const id = typeof __UNTROD_BUILD_ID__ !== "undefined" ? __UNTROD_BUILD_ID__ : "";',
+        'const count = typeof __UNTROD_PROBE_COUNT__ !== "undefined" ? __UNTROD_PROBE_COUNT__ : 0;',
+        'const untouched = MY__UNTROD_BUILD_ID__ + __UNTROD_PROBE_COUNT___EXTRA;',
       ].join('\n');
 
       const result = injectBuildMetadata(chunkFixture, {
@@ -314,7 +314,7 @@ describe('injectBuildMetadata()', () => {
         [
           'const id = typeof "a1b2c3d4e5f60708" !== "undefined" ? "a1b2c3d4e5f60708" : "";',
           'const count = typeof 12 !== "undefined" ? 12 : 0;',
-          'const untouched = MY__RAMAL_BUILD_ID__ + __RAMAL_PROBE_COUNT___EXTRA;',
+          'const untouched = MY__UNTROD_BUILD_ID__ + __UNTROD_PROBE_COUNT___EXTRA;',
         ].join('\n'),
       );
       expect(result?.map.version).toBe(3);

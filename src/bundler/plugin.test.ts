@@ -19,9 +19,9 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { decodeBitset, hasHit } from '../core/bitset.ts';
 import { parseManifest, type Manifest } from '../core/manifest.ts';
 import { type FlushPayload } from '../runtime/index.ts';
-import { ramal as ramalEsbuild } from './esbuild.ts';
-import { ramal as ramalRollup } from './rollup.ts';
-import { ramal as ramalVite } from './vite.ts';
+import { untrod as untrodEsbuild } from './esbuild.ts';
+import { untrod as untrodRollup } from './rollup.ts';
+import { untrod as untrodVite } from './vite.ts';
 
 const RUNTIME_ENTRY_PATH = path.resolve(
   import.meta.dirname,
@@ -46,13 +46,13 @@ const SHIPPING_FIXTURE = [
 ].join('\n');
 
 const ENTRY_FIXTURE = [
-  "import { initRamal } from 'ramal/runtime';",
+  "import { initUntrod } from 'untrod/runtime';",
   "import { calculateTotal } from './pricing.ts';",
   "import { shippingCost } from './shipping.ts';",
   '',
   'export function runScenario(isVip: boolean, express: boolean) {',
   '  const flushes = [];',
-  '  const handle = initRamal({',
+  '  const handle = initUntrod({',
   '    transport(payload) {',
   '      flushes.push(payload);',
   '    },',
@@ -75,7 +75,7 @@ interface RunScenarioModule {
 const tempDirs: string[] = [];
 
 async function createProjectFixture(): Promise<string> {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'ramal-bundler-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'untrod-bundler-'));
   tempDirs.push(dir);
   await mkdir(path.join(dir, 'src'), { recursive: true });
   await Promise.all([
@@ -115,9 +115,9 @@ afterEach(async () => {
   );
 });
 
-describe('ramal bundler plugins', () => {
+describe('untrod bundler plugins', () => {
   describe('when building a multi-file project with Vite production build', () => {
-    test('should emit .ramal/manifest.json outside dist and record exact warm and cold branches with injected build metadata', async () => {
+    test('should emit .untrod/manifest.json outside dist and record exact warm and cold branches with injected build metadata', async () => {
       const root = await createProjectFixture();
       const outDir = path.join(root, 'dist');
 
@@ -126,10 +126,10 @@ describe('ramal bundler plugins', () => {
         logLevel: 'silent',
         resolve: {
           alias: {
-            'ramal/runtime': RUNTIME_ENTRY_PATH,
+            'untrod/runtime': RUNTIME_ENTRY_PATH,
           },
         },
-        plugins: [ramalVite()],
+        plugins: [untrodVite()],
         build: {
           outDir,
           minify: false,
@@ -142,7 +142,7 @@ describe('ramal bundler plugins', () => {
       });
 
       const manifestRaw = await readFile(
-        path.join(root, '.ramal', 'manifest.json'),
+        path.join(root, '.untrod', 'manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);
@@ -178,7 +178,7 @@ describe('ramal bundler plugins', () => {
   });
 
   describe('when serving modules with Vite dev server', () => {
-    test('should inject dev buildId, write .ramal/manifest.json on demand, and serve live manifest at /__ramal/manifest.json', async () => {
+    test('should inject dev buildId, write .untrod/manifest.json on demand, and serve live manifest at /__untrod/manifest.json', async () => {
       const root = await createProjectFixture();
 
       const server = await createViteServer({
@@ -188,10 +188,10 @@ describe('ramal bundler plugins', () => {
         server: { middlewareMode: true },
         resolve: {
           alias: {
-            'ramal/runtime': RUNTIME_ENTRY_PATH,
+            'untrod/runtime': RUNTIME_ENTRY_PATH,
           },
         },
-        plugins: [ramalVite()],
+        plugins: [untrodVite()],
       });
 
       try {
@@ -205,7 +205,7 @@ describe('ramal bundler plugins', () => {
         expect(flushes[0]?.buildId).toBe('dev');
 
         const diskManifestRaw = await readFile(
-          path.join(root, '.ramal', 'manifest.json'),
+          path.join(root, '.untrod', 'manifest.json'),
           'utf8',
         );
         const parsedDisk = parseManifest(diskManifestRaw);
@@ -215,14 +215,14 @@ describe('ramal bundler plugins', () => {
         }
         expect(parsedDisk.value.buildId).toBe('dev');
 
-        // Exercise the live /__ramal/manifest.json middleware without opening a socket.
+        // Exercise the live /__untrod/manifest.json middleware without opening a socket.
         const endpointResponse = await new Promise<{
           readonly contentType: string | undefined;
           readonly body: string;
         }>((resolve, reject) => {
           const headers = new Map<string, string>();
           const req = {
-            url: '/__ramal/manifest.json',
+            url: '/__untrod/manifest.json',
             method: 'GET',
             headers: { host: 'localhost' },
           };
@@ -275,7 +275,7 @@ describe('ramal bundler plugins', () => {
       return {
         name: 'test-rollup-ts-support',
         resolveId(source, importer) {
-          if (source === 'ramal/runtime') {
+          if (source === 'untrod/runtime') {
             return RUNTIME_ENTRY_PATH;
           }
           if (importer !== undefined && source.startsWith('.')) {
@@ -302,9 +302,9 @@ describe('ramal bundler plugins', () => {
       const bundle = await rollup({
         input: path.join(root, 'src', 'entry.ts'),
         plugins: [
-          ramalRollup({
+          untrodRollup({
             root,
-            manifestPath: 'artifacts/ramal-manifest.json',
+            manifestPath: 'artifacts/untrod-manifest.json',
           }),
           createRollupTsSupportPlugin(),
         ],
@@ -317,7 +317,7 @@ describe('ramal bundler plugins', () => {
       }
 
       const manifestRaw = await readFile(
-        path.join(root, 'artifacts', 'ramal-manifest.json'),
+        path.join(root, 'artifacts', 'untrod-manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);
@@ -364,7 +364,7 @@ describe('ramal bundler plugins', () => {
           warnings.push(warning.message);
         },
         plugins: [
-          ramalRollup({
+          untrodRollup({
             root,
             include: 'src/**/*.ts',
             exclude: 'src/shipping.ts',
@@ -380,7 +380,7 @@ describe('ramal bundler plugins', () => {
       }
 
       const manifestRaw = await readFile(
-        path.join(root, '.ramal', 'manifest.json'),
+        path.join(root, '.untrod', 'manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);
@@ -401,12 +401,12 @@ describe('ramal bundler plugins', () => {
           brokenWarnings.push(warning.message);
         },
         plugins: [
-          ramalRollup({ root }),
+          untrodRollup({ root }),
           {
             name: 'test-recover-broken-syntax',
             transform(code, id) {
               if (id.endsWith('broken.ts')) {
-                // Confirm ramal passed the broken source through unmodified.
+                // Confirm untrod passed the broken source through unmodified.
                 expect(code).toContain('export function broken(');
                 return { code: 'export const recovered = true;\n', map: null };
               }
@@ -441,13 +441,13 @@ describe('ramal bundler plugins', () => {
         outfile: outFile,
         absWorkingDir: root,
         alias: {
-          'ramal/runtime': RUNTIME_ENTRY_PATH,
+          'untrod/runtime': RUNTIME_ENTRY_PATH,
         },
-        plugins: [ramalEsbuild()],
+        plugins: [untrodEsbuild()],
       });
 
       const manifestRaw = await readFile(
-        path.join(root, '.ramal', 'manifest.json'),
+        path.join(root, '.untrod', 'manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);

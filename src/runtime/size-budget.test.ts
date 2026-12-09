@@ -39,36 +39,36 @@ async function bundleRuntimeEntry(
   };
 }
 
-describe('ramal/runtime bundle footprint', () => {
+describe('untrod/runtime bundle footprint', () => {
   describe('when built to dist/runtime.js', () => {
     test('should preserve build metadata placeholders and remain self-contained with zero imports', async () => {
       const builtCode = await readFile(DIST_RUNTIME_PATH, 'utf8');
 
-      expect(builtCode).toContain('__RAMAL_BUILD_ID__');
-      expect(builtCode).toContain('__RAMAL_PROBE_COUNT__');
+      expect(builtCode).toContain('__UNTROD_BUILD_ID__');
+      expect(builtCode).toContain('__UNTROD_PROBE_COUNT__');
       expect(builtCode).not.toMatch(/^\s*import\b/m);
     });
   });
 
-  describe('when bundled and tree-shaken for core __rml and initRamal', () => {
+  describe('when bundled and tree-shaken for core __utd and initUntrod', () => {
     test('should drop createHttpTransport and stay within the 1,536 B gzip budget', async () => {
       const { code, gzipBytes } = await bundleRuntimeEntry(
-        `import { __rml, initRamal } from './dist/runtime.js';
-export { __rml, initRamal };`,
+        `import { __utd, initUntrod } from './dist/runtime.js';
+export { __utd, initUntrod };`,
       );
 
-      expect(code).toContain('__RAMAL_BUILD_ID__');
+      expect(code).toContain('__UNTROD_BUILD_ID__');
       expect(code).not.toContain('sendBeacon');
       expect(code).not.toContain('keepalive');
       expect(gzipBytes).toBeLessThanOrEqual(MAX_CORE_RUNTIME_GZIP_BYTES);
     });
   });
 
-  describe('when bundled and tree-shaken for the __rml probe hot path alone', () => {
+  describe('when bundled and tree-shaken for the __utd probe hot path alone', () => {
     test('should stay within the 512 B gzip budget', async () => {
       const { code, gzipBytes } = await bundleRuntimeEntry(
-        `import { __rml } from './dist/runtime.js';
-export { __rml };`,
+        `import { __utd } from './dist/runtime.js';
+export { __utd };`,
       );
 
       expect(code).toContain('Uint8Array');

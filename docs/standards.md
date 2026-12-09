@@ -1,6 +1,6 @@
 # Engineering Standards
 
-Distilled design, TypeScript, runtime, error-handling, and readability rules for `ramal`.
+Distilled design, TypeScript, runtime, error-handling, and readability rules for `untrod`.
 
 ## Deep Modules, Seams & Composition
 

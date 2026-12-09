@@ -15,7 +15,7 @@ async function main(): Promise<void> {
     session.close().catch((error: unknown) => {
       const message =
         error instanceof Error ? error.message : 'Failed to close Collector';
-      console.error(`[ramal] ${message}`);
+      console.error(`[untrod] ${message}`);
       process.exitCode = 1;
     });
   };
@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   if (!result.ok) {
     process.off('SIGINT', handleShutdown);
     process.off('SIGTERM', handleShutdown);
-    console.error(`[ramal] ${result.message}`);
+    console.error(`[untrod] ${result.message}`);
     process.exitCode = 1;
     return;
   }
@@ -61,6 +61,6 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   const message =
     error instanceof Error ? error.message : 'Unexpected CLI error';
-  console.error(`[ramal] ${message}`);
+  console.error(`[untrod] ${message}`);
   process.exitCode = 1;
 });

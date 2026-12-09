@@ -1,5 +1,5 @@
 {
-  "name": "ramal-playground",
+  "name": "untrod-playground",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "ramal": "workspace:*"
+    "untrod": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

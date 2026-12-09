@@ -7,7 +7,7 @@ import { createBitset, hasHit, recordHit } from './bitset.ts';
 import { instrument, type InstrumentOutput } from './instrument.ts';
 
 /**
- * Evaluates instrumented JS code in memory with an in-memory `__rml` recorder,
+ * Evaluates instrumented JS code in memory with an in-memory `__utd` recorder,
  * calls `functionName(...args)`, and returns both the function's return value
  * and the list of probe IDs that fired (tracked through the real bitset).
  */
@@ -22,7 +22,7 @@ function executeInstrumented(
   const bitset = createBitset(output.probes.length);
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
   const factory = new Function(
-    '__rml',
+    '__utd',
     `${output.code}\nreturn ${functionName};`,
   ) as (cp: (probeId: number) => void) => (...fnArgs: unknown[]) => unknown;
   const fn = factory((probeId) => {
@@ -740,10 +740,10 @@ describe('instrument()', () => {
           'if-implicit-else',
         ]);
         expect(result.value.code).toContain(
-          'import { __rml } from "ramal/runtime";',
+          'import { __utd } from "untrod/runtime";',
         );
-        expect(result.value.code).toContain('__rml(0);');
-        expect(result.value.code).toContain('else { __rml(1); }');
+        expect(result.value.code).toContain('__utd(0);');
+        expect(result.value.code).toContain('else { __utd(1); }');
         expect(parseSync('src/banner.tsx', result.value.code).errors).toEqual(
           [],
         );
@@ -768,7 +768,7 @@ describe('instrument()', () => {
           true,
         );
         expect(result.value.code).toContain(
-          'import { __rml } from "ramal/runtime";',
+          'import { __utd } from "untrod/runtime";',
         );
         const reparsed = parseSync('src/cli.ts', result.value.code);
         expect(reparsed.errors).toEqual([]);
@@ -809,7 +809,7 @@ describe('instrument()', () => {
 
       const result = instrument(source, 'src/init.ts', {
         startProbeId: 12,
-        runtimeImport: '@acme/ramal-runtime',
+        runtimeImport: '@acme/untrod-runtime',
       });
 
       expect(result.ok).toBe(true);
@@ -818,10 +818,10 @@ describe('instrument()', () => {
           12, 13,
         ]);
         expect(result.value.code).toContain(
-          'import { __rml } from "@acme/ramal-runtime";',
+          'import { __utd } from "@acme/untrod-runtime";',
         );
-        expect(result.value.code).toContain('__rml(12);');
-        expect(result.value.code).toContain('__rml(13);');
+        expect(result.value.code).toContain('__utd(12);');
+        expect(result.value.code).toContain('__utd(13);');
       }
     });
 

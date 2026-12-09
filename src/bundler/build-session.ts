@@ -10,10 +10,10 @@ import {
   type Manifest,
 } from '../core/manifest.ts';
 
-const BUILD_ID_PLACEHOLDER = '__RAMAL_BUILD_ID__';
-const PROBE_COUNT_PLACEHOLDER = '__RAMAL_PROBE_COUNT__';
+const BUILD_ID_PLACEHOLDER = '__UNTROD_BUILD_ID__';
+const PROBE_COUNT_PLACEHOLDER = '__UNTROD_PROBE_COUNT__';
 const METADATA_PLACEHOLDER_PATTERN =
-  /(?<![\w$])(__RAMAL_BUILD_ID__|__RAMAL_PROBE_COUNT__)(?![\w$])/g;
+  /(?<![\w$])(__UNTROD_BUILD_ID__|__UNTROD_PROBE_COUNT__)(?![\w$])/g;
 
 const SUPPORTED_EXTENSIONS: ReadonlySet<string> = new Set([
   '.js',
@@ -41,8 +41,8 @@ const ASSET_QUERY_KEYS: ReadonlySet<string> = new Set([
 /** File-matching pattern: a POSIX glob string, a `RegExp`, or an array of either. */
 export type FilterPattern = string | RegExp | readonly (string | RegExp)[];
 
-/** Configuration options for the `ramal` bundler plugin and `BuildSession`. */
-export interface RamalPluginOptions {
+/** Configuration options for the `untrod` bundler plugin and `BuildSession`. */
+export interface UntrodPluginOptions {
   /**
    * Files to instrument. Defaults to `true` (all project JS/TS/JSX/TSX/MJS/MTS files).
    * Pass `[]` to match nothing, or a glob/`RegExp` pattern to scope instrumentation.
@@ -55,7 +55,7 @@ export interface RamalPluginOptions {
   readonly exclude?: FilterPattern;
   /** Explicit Build ID overriding the content-derived manifest hash. */
   readonly buildId?: string;
-  /** Output path for the emitted Manifest JSON, relative to `root`. Defaults to `.ramal/manifest.json`. */
+  /** Output path for the emitted Manifest JSON, relative to `root`. Defaults to `.untrod/manifest.json`. */
   readonly manifestPath?: string;
   /** Project root used to compute relative `filePath` entries and resolve `manifestPath`. Defaults to `process.cwd()`. */
   readonly root?: string;
@@ -213,7 +213,9 @@ function matchesAnyPattern(
  * allocation, and Manifest assembly across a multi-file build.
  * Throws `RangeError` if `buildId`, `manifestPath`, or `root` is blank/invalid.
  */
-export function createBuildSession(options?: RamalPluginOptions): BuildSession {
+export function createBuildSession(
+  options?: UntrodPluginOptions,
+): BuildSession {
   if (options?.buildId !== undefined) {
     assertValidBuildId(options.buildId);
   }
@@ -305,7 +307,7 @@ export function createBuildSession(options?: RamalPluginOptions): BuildSession {
         const detail = result.errors[0]?.message ?? 'parse error';
         return {
           action: 'warn',
-          message: `ramal: skipped "${filePath}" due to parse error: ${detail}`,
+          message: `untrod: skipped "${filePath}" due to parse error: ${detail}`,
         };
       }
 
@@ -346,7 +348,7 @@ export function createBuildSession(options?: RamalPluginOptions): BuildSession {
 }
 
 /**
- * Replaces `__RAMAL_BUILD_ID__` and `__RAMAL_PROBE_COUNT__` placeholders
+ * Replaces `__UNTROD_BUILD_ID__` and `__UNTROD_PROBE_COUNT__` placeholders
  * in an emitted chunk with concrete build metadata.
  * Returns `null` when no exact placeholder identifier is present.
  */

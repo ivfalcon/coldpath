@@ -1,7 +1,7 @@
 node_modules/
 dist/
 coverage/
-.ramal/
+.untrod/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

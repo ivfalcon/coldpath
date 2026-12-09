@@ -1,4 +1,4 @@
-# Ramal
+# Untrod
 
 Production branch-coverage and dead-code radar for TypeScript and JavaScript.
 

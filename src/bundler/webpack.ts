@@ -1,12 +1,12 @@
 import type { UnpluginInstance } from 'unplugin';
 
-import type { RamalPluginOptions } from './build-session.ts';
-import { ramalUnplugin } from './plugin.ts';
+import type { UntrodPluginOptions } from './build-session.ts';
+import { untrodUnplugin } from './plugin.ts';
 
-export type { RamalPluginOptions, FilterPattern } from './build-session.ts';
+export type { UntrodPluginOptions, FilterPattern } from './build-session.ts';
 
-/** Webpack plugin for `ramal` branch instrumentation and Manifest emission. */
-export const ramal: UnpluginInstance<
-  RamalPluginOptions | undefined,
+/** Webpack plugin for `untrod` branch instrumentation and Manifest emission. */
+export const untrod: UnpluginInstance<
+  UntrodPluginOptions | undefined,
   false
->['webpack'] = ramalUnplugin.webpack;
+>['webpack'] = untrodUnplugin.webpack;

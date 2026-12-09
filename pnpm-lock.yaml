@@ -60,7 +60,7 @@ importers:
 
   playground:
     dependencies:
-      ramal:
+      untrod:
         specifier: workspace:*
         version: link:..
     devDependencies:

@@ -47,13 +47,13 @@ async function sendWithFetch(
   });
   if (!response.ok) {
     throw new Error(
-      `Ramal flush failed with status ${String(response.status)}`,
+      `Untrod flush failed with status ${String(response.status)}`,
     );
   }
 }
 
 /**
- * Creates a tree-shakeable HTTP/Beacon `Transport` for `initRamal`.
+ * Creates a tree-shakeable HTTP/Beacon `Transport` for `initUntrod`.
  * Uses `navigator.sendBeacon` in browsers when no custom headers are set,
  * falling back to `fetch(..., { method: 'POST', keepalive: true })` in browsers and Node.
  * Throws `RangeError` if `endpoint` is blank.
