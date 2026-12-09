@@ -60,7 +60,7 @@ importers:
 
   playground:
     dependencies:
-      coldpath:
+      ramal:
         specifier: workspace:*
         version: link:..
     devDependencies:

@@ -19,9 +19,9 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { decodeBitset, hasHit } from '../core/bitset.ts';
 import { parseManifest, type Manifest } from '../core/manifest.ts';
 import { type FlushPayload } from '../runtime/index.ts';
-import { coldpath as coldpathEsbuild } from './esbuild.ts';
-import { coldpath as coldpathRollup } from './rollup.ts';
-import { coldpath as coldpathVite } from './vite.ts';
+import { ramal as ramalEsbuild } from './esbuild.ts';
+import { ramal as ramalRollup } from './rollup.ts';
+import { ramal as ramalVite } from './vite.ts';
 
 const RUNTIME_ENTRY_PATH = path.resolve(
   import.meta.dirname,
@@ -46,13 +46,13 @@ const SHIPPING_FIXTURE = [
 ].join('\n');
 
 const ENTRY_FIXTURE = [
-  "import { initColdpath } from 'coldpath/runtime';",
+  "import { initRamal } from 'ramal/runtime';",
   "import { calculateTotal } from './pricing.ts';",
   "import { shippingCost } from './shipping.ts';",
   '',
   'export function runScenario(isVip: boolean, express: boolean) {',
   '  const flushes = [];',
-  '  const handle = initColdpath({',
+  '  const handle = initRamal({',
   '    transport(payload) {',
   '      flushes.push(payload);',
   '    },',
@@ -75,7 +75,7 @@ interface RunScenarioModule {
 const tempDirs: string[] = [];
 
 async function createProjectFixture(): Promise<string> {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'coldpath-bundler-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ramal-bundler-'));
   tempDirs.push(dir);
   await mkdir(path.join(dir, 'src'), { recursive: true });
   await Promise.all([
@@ -115,9 +115,9 @@ afterEach(async () => {
   );
 });
 
-describe('coldpath bundler plugins', () => {
+describe('ramal bundler plugins', () => {
   describe('when building a multi-file project with Vite production build', () => {
-    test('should emit .coldpath/manifest.json outside dist and record exact warm and cold branches with injected build metadata', async () => {
+    test('should emit .ramal/manifest.json outside dist and record exact warm and cold branches with injected build metadata', async () => {
       const root = await createProjectFixture();
       const outDir = path.join(root, 'dist');
 
@@ -126,10 +126,10 @@ describe('coldpath bundler plugins', () => {
         logLevel: 'silent',
         resolve: {
           alias: {
-            'coldpath/runtime': RUNTIME_ENTRY_PATH,
+            'ramal/runtime': RUNTIME_ENTRY_PATH,
           },
         },
-        plugins: [coldpathVite()],
+        plugins: [ramalVite()],
         build: {
           outDir,
           minify: false,
@@ -142,7 +142,7 @@ describe('coldpath bundler plugins', () => {
       });
 
       const manifestRaw = await readFile(
-        path.join(root, '.coldpath', 'manifest.json'),
+        path.join(root, '.ramal', 'manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);
@@ -178,7 +178,7 @@ describe('coldpath bundler plugins', () => {
   });
 
   describe('when serving modules with Vite dev server', () => {
-    test('should inject dev buildId, write .coldpath/manifest.json on demand, and serve live manifest at /__coldpath/manifest.json', async () => {
+    test('should inject dev buildId, write .ramal/manifest.json on demand, and serve live manifest at /__ramal/manifest.json', async () => {
       const root = await createProjectFixture();
 
       const server = await createViteServer({
@@ -188,10 +188,10 @@ describe('coldpath bundler plugins', () => {
         server: { middlewareMode: true },
         resolve: {
           alias: {
-            'coldpath/runtime': RUNTIME_ENTRY_PATH,
+            'ramal/runtime': RUNTIME_ENTRY_PATH,
           },
         },
-        plugins: [coldpathVite()],
+        plugins: [ramalVite()],
       });
 
       try {
@@ -205,7 +205,7 @@ describe('coldpath bundler plugins', () => {
         expect(flushes[0]?.buildId).toBe('dev');
 
         const diskManifestRaw = await readFile(
-          path.join(root, '.coldpath', 'manifest.json'),
+          path.join(root, '.ramal', 'manifest.json'),
           'utf8',
         );
         const parsedDisk = parseManifest(diskManifestRaw);
@@ -215,14 +215,14 @@ describe('coldpath bundler plugins', () => {
         }
         expect(parsedDisk.value.buildId).toBe('dev');
 
-        // Exercise the live /__coldpath/manifest.json middleware without opening a socket.
+        // Exercise the live /__ramal/manifest.json middleware without opening a socket.
         const endpointResponse = await new Promise<{
           readonly contentType: string | undefined;
           readonly body: string;
         }>((resolve, reject) => {
           const headers = new Map<string, string>();
           const req = {
-            url: '/__coldpath/manifest.json',
+            url: '/__ramal/manifest.json',
             method: 'GET',
             headers: { host: 'localhost' },
           };
@@ -275,7 +275,7 @@ describe('coldpath bundler plugins', () => {
       return {
         name: 'test-rollup-ts-support',
         resolveId(source, importer) {
-          if (source === 'coldpath/runtime') {
+          if (source === 'ramal/runtime') {
             return RUNTIME_ENTRY_PATH;
           }
           if (importer !== undefined && source.startsWith('.')) {
@@ -302,9 +302,9 @@ describe('coldpath bundler plugins', () => {
       const bundle = await rollup({
         input: path.join(root, 'src', 'entry.ts'),
         plugins: [
-          coldpathRollup({
+          ramalRollup({
             root,
-            manifestPath: 'artifacts/coldpath-manifest.json',
+            manifestPath: 'artifacts/ramal-manifest.json',
           }),
           createRollupTsSupportPlugin(),
         ],
@@ -317,7 +317,7 @@ describe('coldpath bundler plugins', () => {
       }
 
       const manifestRaw = await readFile(
-        path.join(root, 'artifacts', 'coldpath-manifest.json'),
+        path.join(root, 'artifacts', 'ramal-manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);
@@ -364,7 +364,7 @@ describe('coldpath bundler plugins', () => {
           warnings.push(warning.message);
         },
         plugins: [
-          coldpathRollup({
+          ramalRollup({
             root,
             include: 'src/**/*.ts',
             exclude: 'src/shipping.ts',
@@ -380,7 +380,7 @@ describe('coldpath bundler plugins', () => {
       }
 
       const manifestRaw = await readFile(
-        path.join(root, '.coldpath', 'manifest.json'),
+        path.join(root, '.ramal', 'manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);
@@ -401,12 +401,12 @@ describe('coldpath bundler plugins', () => {
           brokenWarnings.push(warning.message);
         },
         plugins: [
-          coldpathRollup({ root }),
+          ramalRollup({ root }),
           {
             name: 'test-recover-broken-syntax',
             transform(code, id) {
               if (id.endsWith('broken.ts')) {
-                // Confirm coldpath passed the broken source through unmodified.
+                // Confirm ramal passed the broken source through unmodified.
                 expect(code).toContain('export function broken(');
                 return { code: 'export const recovered = true;\n', map: null };
               }
@@ -441,13 +441,13 @@ describe('coldpath bundler plugins', () => {
         outfile: outFile,
         absWorkingDir: root,
         alias: {
-          'coldpath/runtime': RUNTIME_ENTRY_PATH,
+          'ramal/runtime': RUNTIME_ENTRY_PATH,
         },
-        plugins: [coldpathEsbuild()],
+        plugins: [ramalEsbuild()],
       });
 
       const manifestRaw = await readFile(
-        path.join(root, '.coldpath', 'manifest.json'),
+        path.join(root, '.ramal', 'manifest.json'),
         'utf8',
       );
       const parsed = parseManifest(manifestRaw);

@@ -1,9 +1,9 @@
-import type { Manifest, Probe } from 'coldpath';
+import type { Manifest, Probe } from 'ramal';
 import {
   createHttpTransport,
-  initColdpath,
+  initRamal,
   type FlushPayload,
-} from 'coldpath/runtime';
+} from 'ramal/runtime';
 
 import {
   evaluateCheckout,
@@ -16,7 +16,7 @@ import checkoutSource from './checkout.ts?raw';
 import { decodeCoverage, type BranchStatus } from './coverage.ts';
 import './styles.css';
 
-const MANIFEST_ENDPOINT = '/__coldpath/manifest.json';
+const MANIFEST_ENDPOINT = '/__ramal/manifest.json';
 const CHECKOUT_SOURCE_LINES = checkoutSource.split(/\r?\n/);
 
 type ManifestLoadErrorReason =
@@ -452,7 +452,7 @@ function startPlayground(): void {
     syncCollectorSummary();
   });
 
-  const handle = initColdpath({
+  const handle = initRamal({
     tenant: readSelectedTenant,
     transport(payload) {
       lastPayload = payload;
@@ -488,7 +488,7 @@ function startPlayground(): void {
     handle.flush();
   });
 
-  // Only tear down on Vite HMR module replacement; coldpath/runtime owns
+  // Only tear down on Vite HMR module replacement; ramal/runtime owns
   // pagehide/visibilitychange exit flushing and should not be cancelled early.
   import.meta.hot?.dispose(() => {
     handle.dispose();

@@ -36,7 +36,7 @@ export interface CollectorOptions {
   readonly port?: number;
   /** Interface host to bind. Defaults to `'127.0.0.1'`. */
   readonly host?: string;
-  /** SQLite file path or `':memory:'`. Defaults to `'.coldpath/coldpath.sqlite'`. */
+  /** SQLite file path or `':memory:'`. Defaults to `'.ramal/ramal.sqlite'`. */
   readonly dbPath?: string;
   /** Root directory for `GET /api/files` source reads (`realpath`-contained). Defaults to `process.cwd()`. */
   readonly rootDir?: string;

@@ -20,7 +20,7 @@ export interface CheckoutQuote {
 
 /**
  * Evaluates a checkout quote across feature-flag, Tenant, pricing-tier,
- * shipping, and coupon fallback branches so coldpath can observe live hits.
+ * shipping, and coupon fallback branches so ramal can observe live hits.
  */
 export function evaluateCheckout(input: CheckoutInput): CheckoutQuote {
   const shipping = input.expressShipping ? 25 : 0;

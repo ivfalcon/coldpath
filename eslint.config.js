@@ -5,7 +5,7 @@ import { importX } from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['**/dist/', 'coverage/', '**/.coldpath/'] },
+  { ignores: ['**/dist/', 'coverage/', '**/.ramal/'] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

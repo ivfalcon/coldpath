@@ -1,6 +1,6 @@
-# Contributing to `coldpath`
+# Contributing to `ramal`
 
-Thanks for your interest in contributing. `coldpath` optimizes in strict order for **simple, correct, and fast** code built around small interfaces and deep modules.
+Thanks for your interest in contributing. `ramal` optimizes in strict order for **simple, correct, and fast** code built around small interfaces and deep modules.
 
 ## Prerequisites
 
@@ -10,8 +10,8 @@ Thanks for your interest in contributing. `coldpath` optimizes in strict order f
 ## Local Setup
 
 ```bash
-git clone https://github.com/ivfalcon/coldpath.git
-cd coldpath
+git clone https://github.com/ivfalcon/ramal.git
+cd ramal
 pnpm install
 pnpm check
 ```
@@ -27,7 +27,7 @@ pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && vitest run
 To test instrumentation, runtime flushes, and the Web Viewer together:
 
 ```bash
-# Terminal 1 — build coldpath and start the local Collector watching playground/.coldpath/manifest.json
+# Terminal 1 — build ramal and start the local Collector watching playground/.ramal/manifest.json
 pnpm build && pnpm playground:collector
 
 # Terminal 2 — start the instrumented Vite playground app
@@ -48,7 +48,7 @@ Before writing code, review the project conventions:
 
 - Pin dev tooling to exact versions: `pnpm add -D -E <pkg>`.
 - Keep caret (`^`) ranges for published runtime `dependencies` and `peerDependencies`.
-- Keep `src/runtime/` zero-dependency and within its gzipped size budgets (`<=1.5 KB` core, `<=512 B` `__cp` hot path, enforced by `src/runtime/size-budget.test.ts`).
+- Keep `src/runtime/` zero-dependency and within its gzipped size budgets (`<=1.5 KB` core, `<=512 B` `__rml` hot path, enforced by `src/runtime/size-budget.test.ts`).
 
 ## Pull Requests
 

@@ -16,7 +16,7 @@ const lockedDirs: string[] = [];
 const activeWatchers: ManifestWatcher[] = [];
 
 async function createTempDirFixture(): Promise<string> {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'coldpath-watcher-test-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ramal-watcher-test-'));
   tempDirs.push(dir);
   return dir;
 }
@@ -67,7 +67,7 @@ afterEach(async () => {
 describe('startManifestWatcher', () => {
   test('should report synchronous ingest errors via onError during live reload without unhandled rejections', async () => {
     const rootDir = await createTempDirFixture();
-    const manifestDir = path.join(rootDir, '.coldpath');
+    const manifestDir = path.join(rootDir, '.ramal');
     const manifestPath = path.join(manifestDir, 'manifest.json');
     await mkdir(manifestDir, { recursive: true });
 
@@ -132,7 +132,7 @@ describe('startManifestWatcher', () => {
   test('should report re-attach errors via onError instead of causing unhandled rejections', async () => {
     const rootDir = await createTempDirFixture();
     const lockedParent = path.join(rootDir, 'restricted');
-    const manifestPath = path.join(lockedParent, '.coldpath', 'manifest.json');
+    const manifestPath = path.join(lockedParent, '.ramal', 'manifest.json');
 
     const errors: string[] = [];
     const unhandledRejections: unknown[] = [];

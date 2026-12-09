@@ -1,12 +1,12 @@
 import type { UnpluginInstance } from 'unplugin';
 
-import type { ColdpathPluginOptions } from './build-session.ts';
-import { coldpathUnplugin } from './plugin.ts';
+import type { RamalPluginOptions } from './build-session.ts';
+import { ramalUnplugin } from './plugin.ts';
 
-export type { ColdpathPluginOptions, FilterPattern } from './build-session.ts';
+export type { RamalPluginOptions, FilterPattern } from './build-session.ts';
 
-/** Webpack plugin for `coldpath` branch instrumentation and Manifest emission. */
-export const coldpath: UnpluginInstance<
-  ColdpathPluginOptions | undefined,
+/** Webpack plugin for `ramal` branch instrumentation and Manifest emission. */
+export const ramal: UnpluginInstance<
+  RamalPluginOptions | undefined,
   false
->['webpack'] = coldpathUnplugin.webpack;
+>['webpack'] = ramalUnplugin.webpack;

@@ -1,46 +1,46 @@
 # Bundler Recipes
 
-`coldpath` ships a single `unplugin` engine behind six subpath exports: `coldpath/vite`, `coldpath/rollup`, `coldpath/rolldown`, `coldpath/webpack`, `coldpath/rspack`, and `coldpath/esbuild`. Every adapter accepts the same `ColdpathPluginOptions`, injects `__COLDPATH_BUILD_ID__` into your bundle (plus `__COLDPATH_PROBE_COUNT__` in production builds of Vite, Rollup, Rolldown, Webpack, and Rspack), and writes `.coldpath/manifest.json` outside your build output.
+`ramal` ships a single `unplugin` engine behind six subpath exports: `ramal/vite`, `ramal/rollup`, `ramal/rolldown`, `ramal/webpack`, `ramal/rspack`, and `ramal/esbuild`. Every adapter accepts the same `RamalPluginOptions`, injects `__RAMAL_BUILD_ID__` into your bundle (plus `__RAMAL_PROBE_COUNT__` in production builds of Vite, Rollup, Rolldown, Webpack, and Rspack), and writes `.ramal/manifest.json` outside your build output.
 
 ## Scoping Instrumentation
 
 Start by targeting the specific directories you want to audit (such as legacy adapters or checkout logic) rather than instrumenting your entire codebase on day one:
 
 ```ts
-coldpath({
+ramal({
   include: ['src/adapters/**/*.ts', 'src/checkout/**/*.ts'],
   exclude: ['src/generated/**'], // appended to node_modules, *.test.*, *.spec.*
 });
 ```
 
-Passing `include: []` instruments nothing (distinct from the default `include: true`). Asset query imports (`?raw`, `?url`, `?inline`, `?worker`, `?sharedworker`) are always skipped. See the [full plugin option table](./reference.md#coldpathbundler) for `buildId`, `manifestPath`, and `root`.
+Passing `include: []` instruments nothing (distinct from the default `include: true`). Asset query imports (`?raw`, `?url`, `?inline`, `?worker`, `?sharedworker`) are always skipped. See the [full plugin option table](./reference.md#ramalbundler) for `buildId`, `manifestPath`, and `root`.
 
-> After adding the bundler plugin, call `initColdpath()` once in your application entry to send flushes (see [Quick Start](../README.md#quick-start-vite) or [Production Deployment](./deployment.md)).
+> After adding the bundler plugin, call `initRamal()` once in your application entry to send flushes (see [Quick Start](../README.md#quick-start-vite) or [Production Deployment](./deployment.md)).
 
 ## Vite
 
 ```ts
 // vite.config.ts
-import { coldpath } from 'coldpath/vite';
+import { ramal } from 'ramal/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [coldpath({ include: ['src/checkout/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/checkout/**/*.ts'] })],
 });
 ```
 
-In `vite dev`, the plugin uses `buildId: 'dev'`, updates `.coldpath/manifest.json` as files transform, leaves bitset length dynamic, and also serves the live Manifest at `/__coldpath/manifest.json`. In `vite build`, it derives a deterministic `buildId` (or uses `options.buildId`) and writes `.coldpath/manifest.json` at `buildEnd`.
+In `vite dev`, the plugin uses `buildId: 'dev'`, updates `.ramal/manifest.json` as files transform, leaves bitset length dynamic, and also serves the live Manifest at `/__ramal/manifest.json`. In `vite build`, it derives a deterministic `buildId` (or uses `options.buildId`) and writes `.ramal/manifest.json` at `buildEnd`.
 
 ## Rollup
 
 ```ts
 // rollup.config.mjs
-import { coldpath } from 'coldpath/rollup';
+import { ramal } from 'ramal/rollup';
 
 export default {
   input: 'src/index.ts',
   output: { dir: 'dist', format: 'esm', sourcemap: true },
-  plugins: [coldpath({ include: ['src/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -48,12 +48,12 @@ export default {
 
 ```ts
 // rolldown.config.mjs
-import { coldpath } from 'coldpath/rolldown';
+import { ramal } from 'ramal/rolldown';
 
 export default {
   input: 'src/index.ts',
   output: { dir: 'dist', format: 'esm', sourcemap: true },
-  plugins: [coldpath({ include: ['src/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -61,12 +61,12 @@ export default {
 
 ```ts
 // webpack.config.mjs
-import { coldpath } from 'coldpath/webpack';
+import { ramal } from 'ramal/webpack';
 
 export default {
   entry: './src/index.ts',
   output: { filename: 'bundle.js', clean: true },
-  plugins: [coldpath({ include: ['src/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -76,12 +76,12 @@ Webpack and Rspack both use `compiler.context` as the default `root` when `optio
 
 ```ts
 // rspack.config.mjs
-import { coldpath } from 'coldpath/rspack';
+import { ramal } from 'ramal/rspack';
 
 export default {
   entry: './src/index.ts',
   output: { filename: 'bundle.js', clean: true },
-  plugins: [coldpath({ include: ['src/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/**/*.ts'] })],
 };
 ```
 
@@ -89,7 +89,7 @@ export default {
 
 ```ts
 // build.mjs
-import { coldpath } from 'coldpath/esbuild';
+import { ramal } from 'ramal/esbuild';
 import { build } from 'esbuild';
 
 await build({
@@ -98,7 +98,7 @@ await build({
   format: 'esm',
   sourcemap: true,
   outfile: 'dist/bundle.js',
-  plugins: [coldpath({ include: ['src/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/**/*.ts'] })],
 });
 ```
 

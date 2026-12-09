@@ -1,5 +1,5 @@
 {
-  "name": "coldpath-playground",
+  "name": "ramal-playground",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "coldpath": "workspace:*"
+    "ramal": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

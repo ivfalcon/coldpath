@@ -1,6 +1,6 @@
 # Engineering Standards
 
-Distilled design, TypeScript, runtime, error-handling, and readability rules for `coldpath`.
+Distilled design, TypeScript, runtime, error-handling, and readability rules for `ramal`.
 
 ## Deep Modules, Seams & Composition
 

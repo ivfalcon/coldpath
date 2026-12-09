@@ -1,8 +1,8 @@
 export {
-  __cp,
-  initColdpath,
-  type ColdpathHandle,
-  type ColdpathInitOptions,
+  __rml,
+  initRamal,
+  type RamalHandle,
+  type RamalInitOptions,
   type FlushPayload,
   type TenantSource,
   type Transport,

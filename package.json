@@ -1,16 +1,16 @@
 {
-  "name": "coldpath",
-  "version": "0.3.1",
+  "name": "ramal",
+  "version": "0.1.0",
   "description": "Lightweight production branch-coverage and dead-code radar for TypeScript and JavaScript.",
   "license": "MIT",
   "author": "Iván Flores Alcón",
-  "homepage": "https://github.com/ivfalcon/coldpath#readme",
+  "homepage": "https://github.com/ivfalcon/ramal#readme",
   "bugs": {
-    "url": "https://github.com/ivfalcon/coldpath/issues"
+    "url": "https://github.com/ivfalcon/ramal/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ivfalcon/coldpath.git"
+    "url": "git+https://github.com/ivfalcon/ramal.git"
   },
   "keywords": [
     "dead-code",
@@ -34,7 +34,7 @@
     "LICENSE"
   ],
   "bin": {
-    "coldpath": "dist/cli.js"
+    "ramal": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -87,10 +87,10 @@
     "pretest": "pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "playground:dev": "pnpm --filter coldpath-playground dev",
+    "playground:dev": "pnpm --filter ramal-playground dev",
     "playground:collector": "node dist/cli.js dev --root playground",
-    "playground:build": "pnpm --filter coldpath-playground build",
-    "playground:preview": "pnpm --filter coldpath-playground preview",
+    "playground:build": "pnpm --filter ramal-playground build",
+    "playground:preview": "pnpm --filter ramal-playground preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.viewer.json && tsc --noEmit -p playground/tsconfig.json && tsc --noEmit -p playground/tsconfig.node.json",
     "lint": "eslint .",
     "format": "prettier --write .",

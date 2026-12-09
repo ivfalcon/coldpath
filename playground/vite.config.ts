@@ -1,15 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { coldpath } from 'coldpath/vite';
+import { ramal } from 'ramal/vite';
 import { defineConfig, type Plugin } from 'vite';
 
-const MANIFEST_ENDPOINT = '/__coldpath/manifest.json';
-const MANIFEST_PATH = resolve(import.meta.dirname, '.coldpath/manifest.json');
+const MANIFEST_ENDPOINT = '/__ramal/manifest.json';
+const MANIFEST_PATH = resolve(import.meta.dirname, '.ramal/manifest.json');
 
 function previewManifestPlugin(): Plugin {
   return {
-    name: 'coldpath-playground-preview-manifest',
+    name: 'ramal-playground-preview-manifest',
     configurePreviewServer(server) {
       server.middlewares.use(MANIFEST_ENDPOINT, (_req, res) => {
         readFile(MANIFEST_PATH, 'utf8')
@@ -29,8 +29,5 @@ function previewManifestPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [
-    coldpath({ include: ['src/checkout.ts'] }),
-    previewManifestPlugin(),
-  ],
+  plugins: [ramal({ include: ['src/checkout.ts'] }), previewManifestPlugin()],
 });
