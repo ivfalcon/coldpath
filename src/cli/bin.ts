@@ -15,7 +15,7 @@ async function main(): Promise<void> {
     session.close().catch((error: unknown) => {
       const message =
         error instanceof Error ? error.message : 'Failed to close Collector';
-      console.error(`[coldpath] ${message}`);
+      console.error(`[ramal] ${message}`);
       process.exitCode = 1;
     });
   };
@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   if (!result.ok) {
     process.off('SIGINT', handleShutdown);
     process.off('SIGTERM', handleShutdown);
-    console.error(`[coldpath] ${result.message}`);
+    console.error(`[ramal] ${result.message}`);
     process.exitCode = 1;
     return;
   }
@@ -61,6 +61,6 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   const message =
     error instanceof Error ? error.message : 'Unexpected CLI error';
-  console.error(`[coldpath] ${message}`);
+  console.error(`[ramal] ${message}`);
   process.exitCode = 1;
 });

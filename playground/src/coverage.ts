@@ -1,6 +1,6 @@
-import type { Manifest, Probe } from 'coldpath';
-import { decodeBitset, hasHit } from 'coldpath/bitset';
-import type { FlushPayload } from 'coldpath/runtime';
+import type { Manifest, Probe } from 'ramal';
+import { decodeBitset, hasHit } from 'ramal/bitset';
+import type { FlushPayload } from 'ramal/runtime';
 
 export type BranchCoverageState = 'warm' | 'cold';
 

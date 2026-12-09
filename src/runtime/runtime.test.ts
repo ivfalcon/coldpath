@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { decodeBitset, hasHit } from '../core/bitset.ts';
-import type { ColdpathHandle, FlushPayload } from './index.ts';
+import type { RamalHandle, FlushPayload } from './index.ts';
 
 const BUILD_ID_FIXTURE = 'a1b2c3d4e5f60718';
 
@@ -24,8 +24,8 @@ async function loadRuntime() {
   return import('./index.ts');
 }
 
-describe('coldpath/runtime', () => {
-  let activeHandle: ColdpathHandle | undefined;
+describe('ramal/runtime', () => {
+  let activeHandle: RamalHandle | undefined;
 
   afterEach(() => {
     activeHandle?.dispose();
@@ -35,15 +35,15 @@ describe('coldpath/runtime', () => {
     vi.useRealTimers();
   });
 
-  describe('when probes execute before and after initColdpath', () => {
+  describe('when probes execute before and after initRamal', () => {
     test('should record hits in a dynamically growing bitset and emit a padded Flush payload', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      __cp(0);
-      __cp(9);
+      __rml(0);
+      __rml(9);
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -51,7 +51,7 @@ describe('coldpath/runtime', () => {
         probeCount: 16,
       });
 
-      __cp(14);
+      __rml(14);
       activeHandle.flush();
 
       expect(recordedFlushes).toHaveLength(1);
@@ -63,42 +63,42 @@ describe('coldpath/runtime', () => {
     });
 
     test('should ignore invalid probe IDs without throwing or marking the session dirty', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
         buildId: BUILD_ID_FIXTURE,
       });
 
-      __cp(-1);
-      __cp(Number.NaN);
-      __cp(Number.POSITIVE_INFINITY);
-      __cp(1.5);
-      __cp(0x1_0000_0000);
+      __rml(-1);
+      __rml(Number.NaN);
+      __rml(Number.POSITIVE_INFINITY);
+      __rml(1.5);
+      __rml(0x1_0000_0000);
       activeHandle.flush();
 
       expect(recordedFlushes).toEqual([]);
     });
 
     test('should skip duplicate hits and emit cumulative bitsets on new hits in dynamic mode', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
         buildId: BUILD_ID_FIXTURE,
       });
 
-      __cp(2);
+      __rml(2);
       activeHandle.flush();
-      __cp(2);
+      __rml(2);
       activeHandle.flush();
-      __cp(11);
+      __rml(11);
       activeHandle.flush();
 
       expect(recordedFlushes).toHaveLength(2);
@@ -121,19 +121,19 @@ describe('coldpath/runtime', () => {
 
   describe('when resolving build metadata and validating init options', () => {
     test('should use injected build metadata when options omit buildId and probeCount', async () => {
-      vi.stubGlobal('__COLDPATH_BUILD_ID__', 'f0e1d2c3b4a59687');
-      vi.stubGlobal('__COLDPATH_PROBE_COUNT__', 12);
+      vi.stubGlobal('__RAMAL_BUILD_ID__', 'f0e1d2c3b4a59687');
+      vi.stubGlobal('__RAMAL_PROBE_COUNT__', 12);
 
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
       });
 
-      __cp(3);
+      __rml(3);
       activeHandle.flush();
 
       expect(recordedFlushes).toHaveLength(1);
@@ -142,16 +142,16 @@ describe('coldpath/runtime', () => {
     });
 
     test('should stay a silent no-op when buildId is absent from both bundler and options', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
       });
 
-      __cp(1);
+      __rml(1);
       activeHandle.flush();
 
       expect(recordedFlushes).toEqual([]);
@@ -175,23 +175,23 @@ describe('coldpath/runtime', () => {
         { buildId: BUILD_ID_FIXTURE, flushIntervalMs: Number.NaN },
       ],
     ])('should throw RangeError for %s', async (_label, invalidOptions) => {
-      const { initColdpath } = await loadRuntime();
+      const { initRamal } = await loadRuntime();
 
       expect(() =>
-        initColdpath({
+        initRamal({
           transport: () => undefined,
           ...invalidOptions,
         }),
       ).toThrow(RangeError);
     });
 
-    test('should throw RangeError when injected __COLDPATH_PROBE_COUNT__ is NaN', async () => {
-      vi.stubGlobal('__COLDPATH_BUILD_ID__', BUILD_ID_FIXTURE);
-      vi.stubGlobal('__COLDPATH_PROBE_COUNT__', Number.NaN);
+    test('should throw RangeError when injected __RAMAL_PROBE_COUNT__ is NaN', async () => {
+      vi.stubGlobal('__RAMAL_BUILD_ID__', BUILD_ID_FIXTURE);
+      vi.stubGlobal('__RAMAL_PROBE_COUNT__', Number.NaN);
 
-      const { initColdpath } = await loadRuntime();
+      const { initRamal } = await loadRuntime();
 
-      expect(() => initColdpath({ transport: () => undefined })).toThrow(
+      expect(() => initRamal({ transport: () => undefined })).toThrow(
         RangeError,
       );
     });
@@ -199,10 +199,10 @@ describe('coldpath/runtime', () => {
 
   describe('when tenant attribution is configured', () => {
     test('should trim static tenant and omit blank tenant values', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -210,10 +210,10 @@ describe('coldpath/runtime', () => {
         tenant: '  acme-corp  ',
       });
 
-      __cp(0);
+      __rml(0);
       activeHandle.flush();
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -221,7 +221,7 @@ describe('coldpath/runtime', () => {
         tenant: '   ',
       });
 
-      __cp(1);
+      __rml(1);
       activeHandle.flush();
 
       expect(recordedFlushes).toHaveLength(2);
@@ -230,11 +230,11 @@ describe('coldpath/runtime', () => {
     });
 
     test('should evaluate tenant getter live on each Flush and omit undefined or blank values', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
       let currentTenant: string | undefined;
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -242,15 +242,15 @@ describe('coldpath/runtime', () => {
         tenant: () => currentTenant,
       });
 
-      __cp(0);
+      __rml(0);
       activeHandle.flush();
 
       currentTenant = '   ';
-      __cp(1);
+      __rml(1);
       activeHandle.flush();
 
       currentTenant = '  client_42 ';
-      __cp(2);
+      __rml(2);
       activeHandle.flush();
 
       expect(recordedFlushes).toHaveLength(3);
@@ -262,11 +262,11 @@ describe('coldpath/runtime', () => {
 
   describe('when sampleRate filters sessions', () => {
     test('should disable recording and flushing when sampleRate is 0', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      __cp(0);
-      activeHandle = initColdpath({
+      __rml(0);
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -274,7 +274,7 @@ describe('coldpath/runtime', () => {
         sampleRate: 0,
       });
 
-      __cp(4);
+      __rml(4);
       activeHandle.flush();
 
       expect(recordedFlushes).toEqual([]);
@@ -282,10 +282,10 @@ describe('coldpath/runtime', () => {
 
     test('should disable recording when Math.random() meets or exceeds sampleRate', async () => {
       vi.spyOn(Math, 'random').mockReturnValue(0.5);
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -293,7 +293,7 @@ describe('coldpath/runtime', () => {
         sampleRate: 0.5,
       });
 
-      __cp(2);
+      __rml(2);
       activeHandle.flush();
 
       expect(recordedFlushes).toEqual([]);
@@ -302,11 +302,11 @@ describe('coldpath/runtime', () => {
 
   describe('when transport fails', () => {
     test('should mark the session dirty again after a synchronous throw or rejected Promise', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
       let attempt = 0;
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           attempt += 1;
           if (attempt === 1) {
@@ -322,7 +322,7 @@ describe('coldpath/runtime', () => {
         probeCount: 8,
       });
 
-      __cp(3);
+      __rml(3);
       expect(() => {
         activeHandle?.flush();
       }).not.toThrow();
@@ -339,11 +339,11 @@ describe('coldpath/runtime', () => {
     });
 
     test('should keep the session dirty when a tenant getter throws before dispatch', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
       let shouldThrow = true;
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -357,7 +357,7 @@ describe('coldpath/runtime', () => {
         },
       });
 
-      __cp(4);
+      __rml(4);
       expect(() => {
         activeHandle?.flush();
       }).toThrow('tenant store unavailable');
@@ -372,10 +372,10 @@ describe('coldpath/runtime', () => {
     });
 
     test('should not retry when a JavaScript transport returns null', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: ((payload: FlushPayload) => {
           recordedFlushes.push(payload);
           return null;
@@ -383,7 +383,7 @@ describe('coldpath/runtime', () => {
         buildId: BUILD_ID_FIXTURE,
       });
 
-      __cp(1);
+      __rml(1);
       activeHandle.flush();
       activeHandle.flush();
 
@@ -391,11 +391,11 @@ describe('coldpath/runtime', () => {
     });
 
     test('should ignore a late rejection from a disposed session', async () => {
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const secondFlushes: FlushPayload[] = [];
       let rejectFirstFlush: ((reason?: unknown) => void) | undefined;
 
-      const firstHandle = initColdpath({
+      const firstHandle = initRamal({
         transport: () =>
           new Promise<void>((_resolve, reject) => {
             rejectFirstFlush = reject;
@@ -403,10 +403,10 @@ describe('coldpath/runtime', () => {
         buildId: BUILD_ID_FIXTURE,
       });
 
-      __cp(0);
+      __rml(0);
       firstHandle.flush();
 
-      initColdpath({
+      initRamal({
         transport: () => undefined,
         buildId: BUILD_ID_FIXTURE,
         sampleRate: 0,
@@ -416,7 +416,7 @@ describe('coldpath/runtime', () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           secondFlushes.push(payload);
         },
@@ -445,17 +445,17 @@ describe('coldpath/runtime', () => {
       vi.stubGlobal('document', documentTarget);
       vi.stubGlobal('window', windowTarget);
 
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
         buildId: BUILD_ID_FIXTURE,
       });
 
-      __cp(0);
+      __rml(0);
       documentTarget.dispatchEvent(new Event('visibilitychange'));
       expect(recordedFlushes).toHaveLength(0);
 
@@ -463,7 +463,7 @@ describe('coldpath/runtime', () => {
       documentTarget.dispatchEvent(new Event('visibilitychange'));
       expect(recordedFlushes).toHaveLength(1);
 
-      __cp(1);
+      __rml(1);
       windowTarget.dispatchEvent(new Event('pagehide'));
       expect(recordedFlushes).toHaveLength(2);
 
@@ -476,7 +476,7 @@ describe('coldpath/runtime', () => {
         'pagehide',
         expect.any(Function),
       );
-      __cp(2);
+      __rml(2);
       documentTarget.dispatchEvent(new Event('visibilitychange'));
       windowTarget.dispatchEvent(new Event('pagehide'));
       activeHandle.flush();
@@ -486,10 +486,10 @@ describe('coldpath/runtime', () => {
 
     test('should flush on Node beforeExit and detach the listener on dispose', async () => {
       const beforeCount = process.listenerCount('beforeExit');
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -498,24 +498,24 @@ describe('coldpath/runtime', () => {
 
       expect(process.listenerCount('beforeExit')).toBe(beforeCount + 1);
 
-      __cp(5);
+      __rml(5);
       process.emit('beforeExit', 0);
       expect(recordedFlushes).toHaveLength(1);
 
       activeHandle.dispose();
       expect(process.listenerCount('beforeExit')).toBe(beforeCount);
 
-      __cp(6);
+      __rml(6);
       process.emit('beforeExit', 0);
       expect(recordedFlushes).toHaveLength(1);
     });
 
     test('should flush periodically on flushIntervalMs only when dirty and clear the timer on dispose', async () => {
       vi.useFakeTimers();
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const recordedFlushes: FlushPayload[] = [];
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           recordedFlushes.push(payload);
         },
@@ -523,14 +523,14 @@ describe('coldpath/runtime', () => {
         flushIntervalMs: 5_000,
       });
 
-      __cp(0);
+      __rml(0);
       vi.advanceTimersByTime(5_000);
       expect(recordedFlushes).toHaveLength(1);
 
       vi.advanceTimersByTime(5_000);
       expect(recordedFlushes).toHaveLength(1);
 
-      __cp(1);
+      __rml(1);
       expect(vi.getTimerCount()).toBe(1);
       activeHandle.dispose();
       expect(vi.getTimerCount()).toBe(0);
@@ -544,11 +544,11 @@ describe('coldpath/runtime', () => {
       vi.stubGlobal('window', windowTarget);
       const beforeCount = process.listenerCount('beforeExit');
 
-      const { __cp, initColdpath } = await loadRuntime();
+      const { __rml, initRamal } = await loadRuntime();
       const firstFlushes: FlushPayload[] = [];
       const secondFlushes: FlushPayload[] = [];
 
-      const firstHandle = initColdpath({
+      const firstHandle = initRamal({
         transport: (payload) => {
           firstFlushes.push(payload);
         },
@@ -556,7 +556,7 @@ describe('coldpath/runtime', () => {
         flushIntervalMs: 1_000,
       });
 
-      activeHandle = initColdpath({
+      activeHandle = initRamal({
         transport: (payload) => {
           secondFlushes.push(payload);
         },
@@ -567,7 +567,7 @@ describe('coldpath/runtime', () => {
       expect(process.listenerCount('beforeExit')).toBe(beforeCount + 1);
       expect(vi.getTimerCount()).toBe(1);
 
-      __cp(0);
+      __rml(0);
       firstHandle.flush();
       windowTarget.dispatchEvent(new Event('pagehide'));
       vi.advanceTimersByTime(2_000);

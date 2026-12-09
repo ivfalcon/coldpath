@@ -10,11 +10,11 @@ import {
   createBuildSession,
   injectBuildMetadata,
   type BuildSession,
-  type ColdpathPluginOptions,
+  type RamalPluginOptions,
 } from './build-session.ts';
 
-const PLUGIN_NAME = 'coldpath';
-const DEV_MANIFEST_ENDPOINT = '/__coldpath/manifest.json';
+const PLUGIN_NAME = 'ramal';
+const DEV_MANIFEST_ENDPOINT = '/__ramal/manifest.json';
 const JS_ASSET_PATTERN = /\.[cm]?js$/i;
 
 interface MutableSourceMap {
@@ -136,14 +136,14 @@ function wireWebpackLikeCompiler(
 }
 
 /**
- * Shared `unplugin` instance backing all `coldpath/<bundler>` subpath adapters.
+ * Shared `unplugin` instance backing all `ramal/<bundler>` subpath adapters.
  * Instruments project branches during `transform`, injects build metadata into
- * emitted chunks/assets, and writes `.coldpath/manifest.json` outside build output.
+ * emitted chunks/assets, and writes `.ramal/manifest.json` outside build output.
  */
-export const coldpathUnplugin: UnpluginInstance<
-  ColdpathPluginOptions | undefined,
+export const ramalUnplugin: UnpluginInstance<
+  RamalPluginOptions | undefined,
   false
-> = createUnplugin((options?: ColdpathPluginOptions) => {
+> = createUnplugin((options?: RamalPluginOptions) => {
   const session = createBuildSession(options);
   let isViteServe = false;
   let devWriteQueue: Promise<void> = Promise.resolve();
@@ -218,9 +218,7 @@ export const coldpathUnplugin: UnpluginInstance<
         session.setDefaultBuildId('dev');
         return {
           define: {
-            __COLDPATH_BUILD_ID__: JSON.stringify(
-              session.getManifest().buildId,
-            ),
+            __RAMAL_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
           },
         };
       },
@@ -266,7 +264,7 @@ export const coldpathUnplugin: UnpluginInstance<
         session.setDefaultBuildId(randomBytes(8).toString('hex'));
         esbuildOptions.define = {
           ...esbuildOptions.define,
-          __COLDPATH_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
+          __RAMAL_BUILD_ID__: JSON.stringify(session.getManifest().buildId),
         };
       },
     },

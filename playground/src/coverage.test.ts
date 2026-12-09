@@ -1,5 +1,5 @@
-import type { Manifest, Probe } from 'coldpath';
-import { createBitset, encodeBitset, recordHit } from 'coldpath/bitset';
+import type { Manifest, Probe } from 'ramal';
+import { createBitset, encodeBitset, recordHit } from 'ramal/bitset';
 import { describe, expect, test } from 'vitest';
 
 import { decodeCoverage } from './coverage.ts';

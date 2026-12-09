@@ -1,7 +1,7 @@
 import { encodeBitset } from '../core/bitset.ts';
 
-declare const __COLDPATH_BUILD_ID__: unknown;
-declare const __COLDPATH_PROBE_COUNT__: unknown;
+declare const __RAMAL_BUILD_ID__: unknown;
+declare const __RAMAL_PROBE_COUNT__: unknown;
 
 export interface FlushPayload {
   readonly buildId: string;
@@ -14,7 +14,7 @@ export type Transport = (payload: FlushPayload) => void | Promise<void>;
 
 export type TenantSource = string | (() => string | undefined);
 
-export interface ColdpathInitOptions {
+export interface RamalInitOptions {
   readonly transport: Transport;
   /** Static Tenant label or live getter evaluated on each Flush; omitted when undefined/blank. */
   readonly tenant?: TenantSource;
@@ -28,7 +28,7 @@ export interface ColdpathInitOptions {
   readonly probeCount?: number;
 }
 
-export interface ColdpathHandle {
+export interface RamalHandle {
   readonly flush: () => void;
   readonly dispose: () => void;
 }
@@ -81,7 +81,7 @@ function ensureCapacity(byteIndex: number): void {
  * Records a Probe hit for `probeId` in the cumulative in-memory bitset.
  * Never throws on out-of-range or invalid IDs.
  */
-export function __cp(probeId: number): void {
+export function __rml(probeId: number): void {
   if (
     !sampled ||
     !Number.isInteger(probeId) ||
@@ -110,7 +110,7 @@ function serializeBitset(expectedBytes: number): string {
   return encodeBitset(padded);
 }
 
-function resolveBuildMetadata(options: ColdpathInitOptions): {
+function resolveBuildMetadata(options: RamalInitOptions): {
   readonly buildId: string | undefined;
   readonly expectedBytes: number;
 } {
@@ -120,17 +120,15 @@ function resolveBuildMetadata(options: ColdpathInitOptions): {
     );
   }
   const injectedBuildId =
-    typeof __COLDPATH_BUILD_ID__ !== 'undefined'
-      ? __COLDPATH_BUILD_ID__
-      : undefined;
+    typeof __RAMAL_BUILD_ID__ !== 'undefined' ? __RAMAL_BUILD_ID__ : undefined;
   const buildId =
     options.buildId ??
     (isValidBuildId(injectedBuildId) ? injectedBuildId : undefined);
 
   const rawProbeCount =
     options.probeCount ??
-    (typeof __COLDPATH_PROBE_COUNT__ !== 'undefined'
-      ? __COLDPATH_PROBE_COUNT__
+    (typeof __RAMAL_PROBE_COUNT__ !== 'undefined'
+      ? __RAMAL_PROBE_COUNT__
       : undefined);
   if (
     rawProbeCount !== undefined &&
@@ -148,7 +146,7 @@ function resolveBuildMetadata(options: ColdpathInitOptions): {
   };
 }
 
-function validateTimingAndSampling(options: ColdpathInitOptions): number {
+function validateTimingAndSampling(options: RamalInitOptions): number {
   const sampleRate = options.sampleRate ?? 1;
   if (!Number.isFinite(sampleRate) || sampleRate < 0 || sampleRate > 1) {
     throw new RangeError(
@@ -245,7 +243,7 @@ function attachLifecycleSignals(
 }
 
 const NOOP = (): void => undefined;
-const NOOP_HANDLE: ColdpathHandle = { flush: NOOP, dispose: NOOP };
+const NOOP_HANDLE: RamalHandle = { flush: NOOP, dispose: NOOP };
 
 /**
  * Configures Flush delivery and lifecycle triggers for the current session.
@@ -253,7 +251,7 @@ const NOOP_HANDLE: ColdpathHandle = { flush: NOOP, dispose: NOOP };
  * Returns a `{ flush, dispose }` handle with symmetric teardown.
  * Throws `RangeError` if configuration options are invalid.
  */
-export function initColdpath(options: ColdpathInitOptions): ColdpathHandle {
+export function initRamal(options: RamalInitOptions): RamalHandle {
   const sampleRate = validateTimingAndSampling(options);
   const { buildId, expectedBytes } = resolveBuildMetadata(options);
 

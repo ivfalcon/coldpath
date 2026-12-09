@@ -14,7 +14,7 @@ import { instrument } from '../core/instrument.ts';
 import { buildManifest, type Manifest } from '../core/manifest.ts';
 import { parseCliArgs, startCli, type CliSession } from './cli.ts';
 
-const WORKSPACE_DIR = path.resolve('/tmp/coldpath-cli-workspace');
+const WORKSPACE_DIR = path.resolve('/tmp/ramal-cli-workspace');
 
 const activeSessions: CliSession[] = [];
 const tempDirs: string[] = [];
@@ -35,7 +35,7 @@ afterEach(async () => {
 });
 
 async function createTempDirFixture(): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), 'coldpath-cli-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'ramal-cli-'));
   tempDirs.push(dir);
   return dir;
 }
@@ -73,8 +73,8 @@ describe('parseCliArgs', () => {
       if (result.ok) {
         expect(result.command.kind).toBe('help');
         if (result.command.kind === 'help') {
-          expect(result.command.text).toContain('coldpath dev');
-          expect(result.command.text).toContain('coldpath serve');
+          expect(result.command.text).toContain('ramal dev');
+          expect(result.command.text).toContain('ramal serve');
         }
       }
     });
@@ -111,11 +111,11 @@ describe('parseCliArgs', () => {
     });
   });
 
-  describe('when invoked with coldpath dev', () => {
-    test('should apply zero-friction local defaults under --root and ignore COLDPATH_API_KEY', () => {
+  describe('when invoked with ramal dev', () => {
+    test('should apply zero-friction local defaults under --root and ignore RAMAL_API_KEY', () => {
       const result = parseCliArgs(['dev', '--root', 'apps/web'], {
         cwd: WORKSPACE_DIR,
-        env: { COLDPATH_API_KEY: 'ignored-in-dev' },
+        env: { RAMAL_API_KEY: 'ignored-in-dev' },
       });
 
       const expectedRoot = path.resolve(WORKSPACE_DIR, 'apps/web');
@@ -128,10 +128,10 @@ describe('parseCliArgs', () => {
             host: '127.0.0.1',
             port: 4100,
             rootDir: expectedRoot,
-            dbPath: path.join(expectedRoot, '.coldpath/coldpath.sqlite'),
+            dbPath: path.join(expectedRoot, '.ramal/ramal.sqlite'),
             corsOrigin: true,
           },
-          manifestPath: path.join(expectedRoot, '.coldpath/manifest.json'),
+          manifestPath: path.join(expectedRoot, '.ramal/manifest.json'),
           warnUnauthenticatedPublic: false,
         },
       });
@@ -181,8 +181,8 @@ describe('parseCliArgs', () => {
     });
   });
 
-  describe('when invoked with coldpath serve', () => {
-    test('should apply safe loopback defaults and read COLDPATH_API_KEY from env', () => {
+  describe('when invoked with ramal serve', () => {
+    test('should apply safe loopback defaults and read RAMAL_API_KEY from env', () => {
       const result = parseCliArgs(
         [
           'serve',
@@ -198,7 +198,7 @@ describe('parseCliArgs', () => {
         ],
         {
           cwd: WORKSPACE_DIR,
-          env: { COLDPATH_API_KEY: 'prod-secret-token' },
+          env: { RAMAL_API_KEY: 'prod-secret-token' },
         },
       );
 
@@ -211,7 +211,7 @@ describe('parseCliArgs', () => {
             host: '0.0.0.0',
             port: 8080,
             rootDir: WORKSPACE_DIR,
-            dbPath: path.join(WORKSPACE_DIR, '.coldpath/coldpath.sqlite'),
+            dbPath: path.join(WORKSPACE_DIR, '.ramal/ramal.sqlite'),
             corsOrigin: [
               'https://app.example.com',
               'https://admin.example.com',
@@ -239,7 +239,7 @@ describe('parseCliArgs', () => {
             host: '0.0.0.0',
             port: 4100,
             rootDir: WORKSPACE_DIR,
-            dbPath: path.join(WORKSPACE_DIR, '.coldpath/coldpath.sqlite'),
+            dbPath: path.join(WORKSPACE_DIR, '.ramal/ramal.sqlite'),
             corsOrigin: '*',
             requireFlushAuth: false,
           },
@@ -248,7 +248,7 @@ describe('parseCliArgs', () => {
       });
     });
 
-    test('should reject invalid port, blank COLDPATH_API_KEY, mixed wildcard CORS, and --require-flush-auth without key', () => {
+    test('should reject invalid port, blank RAMAL_API_KEY, mixed wildcard CORS, and --require-flush-auth without key', () => {
       expect(
         parseCliArgs(['serve', '--port', '4100abc'], {
           cwd: WORKSPACE_DIR,
@@ -266,7 +266,7 @@ describe('parseCliArgs', () => {
       expect(
         parseCliArgs(['serve'], {
           cwd: WORKSPACE_DIR,
-          env: { COLDPATH_API_KEY: '   ' },
+          env: { RAMAL_API_KEY: '   ' },
         }).ok,
       ).toBe(false);
 
@@ -294,15 +294,15 @@ describe('parseCliArgs', () => {
 });
 
 describe('startCli', () => {
-  describe('when starting coldpath serve', () => {
-    test('should enforce COLDPATH_API_KEY and avoid non-loopback warnings on 127.0.0.1', async () => {
+  describe('when starting ramal serve', () => {
+    test('should enforce RAMAL_API_KEY and avoid non-loopback warnings on 127.0.0.1', async () => {
       const stdoutLines: string[] = [];
       const stderrLines: string[] = [];
 
       const started = await startCli(
         ['serve', '--port', '0', '--db', ':memory:'],
         {
-          env: { COLDPATH_API_KEY: 'serve-secret-key' },
+          env: { RAMAL_API_KEY: 'serve-secret-key' },
           stdout: (line) => stdoutLines.push(line),
           stderr: (line) => stderrLines.push(line),
         },
@@ -335,7 +335,7 @@ describe('startCli', () => {
       await started.session.close();
     });
 
-    test('should log an explicit warning when bound to a non-loopback host without COLDPATH_API_KEY', async () => {
+    test('should log an explicit warning when bound to a non-loopback host without RAMAL_API_KEY', async () => {
       const stderrLines: string[] = [];
 
       const started = await startCli(
@@ -355,17 +355,16 @@ describe('startCli', () => {
 
       expect(
         stderrLines.some(
-          (line) =>
-            line.includes('COLDPATH_API_KEY') && line.includes('0.0.0.0'),
+          (line) => line.includes('RAMAL_API_KEY') && line.includes('0.0.0.0'),
         ),
       ).toBe(true);
     });
   });
 
-  describe('when starting coldpath dev', () => {
+  describe('when starting ramal dev', () => {
     test('should ingest an existing local Manifest immediately on startup', async () => {
       const rootDir = await createTempDirFixture();
-      const manifestDir = path.join(rootDir, '.coldpath');
+      const manifestDir = path.join(rootDir, '.ramal');
       await mkdir(manifestDir, { recursive: true });
       const manifestFixture = createManifestFixture(
         'export function check(a: boolean) { return a ? 1 : 2; }\n',
@@ -430,7 +429,7 @@ describe('startCli', () => {
       ).json()) as CollectorReport;
       expect(initialReport.buildId).toBeNull();
 
-      const manifestDir = path.join(rootDir, '.coldpath');
+      const manifestDir = path.join(rootDir, '.ramal');
       const manifestPath = path.join(manifestDir, 'manifest.json');
       await mkdir(manifestDir, { recursive: true });
 
@@ -475,7 +474,7 @@ describe('startCli', () => {
       expect(ingestLogs.length).toBeLessThanOrEqual(2);
     });
 
-    test('should warn accurately when dev binds to a non-loopback host without claiming COLDPATH_API_KEY applies', async () => {
+    test('should warn accurately when dev binds to a non-loopback host without claiming RAMAL_API_KEY applies', async () => {
       const rootDir = await createTempDirFixture();
       const stderrLines: string[] = [];
 
@@ -506,13 +505,13 @@ describe('startCli', () => {
 
       const warning = stderrLines.find((line) => line.includes('0.0.0.0'));
       expect(warning).toBeDefined();
-      expect(warning).toContain('coldpath serve');
-      expect(warning).not.toContain('Set COLDPATH_API_KEY to protect');
+      expect(warning).toContain('ramal serve');
+      expect(warning).not.toContain('Set RAMAL_API_KEY to protect');
     });
   });
 });
 
-describe('coldpath CLI binary (dist/cli.js)', () => {
+describe('ramal CLI binary (dist/cli.js)', () => {
   test('should include Node ESM shebang and print usage on --help', async () => {
     const source = await readFile(CLI_BINARY_PATH, 'utf8');
     expect(source.startsWith('#!/usr/bin/env node\n')).toBe(true);
@@ -522,8 +521,8 @@ describe('coldpath CLI binary (dist/cli.js)', () => {
       '--help',
     ]);
     expect(stderr).toBe('');
-    expect(stdout).toContain('coldpath dev');
-    expect(stdout).toContain('coldpath serve');
+    expect(stdout).toContain('ramal dev');
+    expect(stdout).toContain('ramal serve');
   });
 
   test('should shut down cleanly on SIGTERM without hanging', async () => {

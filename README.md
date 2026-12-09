@@ -1,4 +1,4 @@
-# coldpath
+# ramal
 
 Find TypeScript and JavaScript branches that never run in production — without shipping source metadata, hit counters, or an APM.
 
@@ -21,9 +21,9 @@ export function calculateTotal(order: Order, flags: Flags): number {
 }
 ```
 
-`coldpath` injects boolean probes into selected files at build time, records hits in a compact `Uint8Array` bitset at runtime, and reports **Cold Branches** across real **Observation Windows** (`7d`, `30d`, `90d`, `all`) in a self-hosted `node:sqlite` **Collector** and Web Viewer.
+`ramal` injects boolean probes into selected files at build time, records hits in a compact `Uint8Array` bitset at runtime, and reports **Cold Branches** across real **Observation Windows** (`7d`, `30d`, `90d`, `all`) in a self-hosted `node:sqlite` **Collector** and Web Viewer.
 
-![coldpath Web Viewer showing Cold Branches and 30-day observation details inline](./docs/assets/viewer.png)
+![ramal Web Viewer showing Cold Branches and 30-day observation details inline](./docs/assets/viewer.png)
 
 ## Quick Start (Vite)
 
@@ -32,16 +32,16 @@ Requires Node.js `>=22.5.0` (for built-in `node:sqlite`).
 ### 1. Install and add the plugin
 
 ```bash
-pnpm add -D coldpath
+pnpm add -D ramal
 ```
 
 ```ts
 // vite.config.ts
-import { coldpath } from 'coldpath/vite';
+import { ramal } from 'ramal/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [coldpath({ include: ['src/checkout/**/*.ts'] })],
+  plugins: [ramal({ include: ['src/checkout/**/*.ts'] })],
 });
 ```
 
@@ -49,9 +49,9 @@ export default defineConfig({
 
 ```ts
 // src/main.ts
-import { createHttpTransport, initColdpath } from 'coldpath/runtime';
+import { createHttpTransport, initRamal } from 'ramal/runtime';
 
-initColdpath({
+initRamal({
   transport: createHttpTransport('http://127.0.0.1:4100/api/flushes'),
 });
 ```
@@ -59,8 +59,8 @@ initColdpath({
 ### 3. Run the Collector alongside your Vite dev server
 
 ```bash
-# Terminal 1 — start the local Collector watching .coldpath/manifest.json
-npx coldpath dev
+# Terminal 1 — start the local Collector watching .ramal/manifest.json
+npx ramal dev
 
 # Terminal 2 — start your Vite app
 pnpm dev
@@ -75,12 +75,12 @@ Using Rollup, Rolldown, Webpack, Rspack, or esbuild? See [Bundler Recipes](./doc
 Route **Flush** payloads through your existing telemetry endpoint instead of exposing a Collector — `createHttpTransport` is tree-shaken out completely ([deployment details](./docs/deployment.md#option-b-custom-transport-callback)):
 
 ```ts
-import { initColdpath } from 'coldpath/runtime';
+import { initRamal } from 'ramal/runtime';
 
-initColdpath({
+initRamal({
   tenant: () => currentOrg.id,
   transport: (payload) => {
-    analytics.track('coldpath_flush', payload); // { buildId, bitset, tenant? }
+    analytics.track('ramal_flush', payload); // { buildId, bitset, tenant? }
   },
 });
 ```
@@ -91,39 +91,39 @@ initColdpath({
 | :-------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`knip` / ESLint**   | Static import and reference graphs          | Zero runtime cost, but blind to runtime-dead `if`/`switch`/fallback branches.                                                                                  |
 | **`istanbul` / `c8`** | Per-line hit counters for CI test runs      | Embeds source coordinates and counters in bundles; resets every commit.                                                                                        |
-| **`coldpath`**        | Boolean branch presence across time windows | `<=1.5 KB` gzip core runtime (`<=512 B` probe hot path); source metadata stays in a private **Manifest**; branch history survives deploys via **Branch Hash**. |
+| **`ramal`**           | Boolean branch presence across time windows | `<=1.5 KB` gzip core runtime (`<=512 B` probe hot path); source metadata stays in a private **Manifest**; branch history survives deploys via **Branch Hash**. |
 
 ## Architecture
 
-Source paths, line numbers, and branch kinds never enter your bundle. They stay in `.coldpath/manifest.json` at build time; the runtime only flips bits in a `Uint8Array` and flushes a Base64url string.
+Source paths, line numbers, and branch kinds never enter your bundle. They stay in `.ramal/manifest.json` at build time; the runtime only flips bits in a `Uint8Array` and flushes a Base64url string.
 
 ```mermaid
 flowchart LR
     subgraph Build["Build Time (Node / CI)"]
-        Plugin["coldpath/&lt;bundler&gt;"] -->|"instrumented JS + source maps"| Bundle["App Bundle"]
-        Plugin -->|".coldpath/manifest.json (private)"| Collector["Collector (node:sqlite + Web Viewer)"]
+        Plugin["ramal/&lt;bundler&gt;"] -->|"instrumented JS + source maps"| Bundle["App Bundle"]
+        Plugin -->|".ramal/manifest.json (private)"| Collector["Collector (node:sqlite + Web Viewer)"]
     end
 
     subgraph Runtime["Runtime (Browser / Node)"]
-        Bundle --> Bitset["coldpath/runtime (Uint8Array bitset)"]
+        Bundle --> Bitset["ramal/runtime (Uint8Array bitset)"]
         Bitset -->|"Flush: { buildId, bitset, tenant? }"| Collector
     end
 ```
 
 ## Scope and Non-Goals
 
-`coldpath` focuses on boolean branch presence, cross-build persistence, and zero-dependency self-hosting. It intentionally does **not** include:
+`ramal` focuses on boolean branch presence, cross-build persistence, and zero-dependency self-hosting. It intentionally does **not** include:
 
 - **Productive-outcome classification** (detecting branches that execute but only ever return `null`/fallbacks) — planned for a future release.
 - **External database adapters** (PostgreSQL, ClickHouse, S3) — the embedded `node:sqlite` store is the only storage backend currently.
-- **CommonJS builds** — `coldpath` is ESM-only, targeting Node `>=22.5.0` and modern bundlers.
-- **Hosted cloud service** — run `coldpath serve` on your own infrastructure or forward flushes to your existing pipeline.
+- **CommonJS builds** — `ramal` is ESM-only, targeting Node `>=22.5.0` and modern bundlers.
+- **Hosted cloud service** — run `ramal serve` on your own infrastructure or forward flushes to your existing pipeline.
 
 ## Documentation
 
 - [Core Concepts](./docs/concepts.md) — **Cold Branch**, **Warm Branch**, **Observation Window**, 7-day maturity, **Branch Hash**, **Manifest**, **Flush**, and **Tenant**.
 - [Bundler Recipes](./docs/bundlers.md) — Vite, Rollup, Rolldown, Webpack, Rspack, and esbuild setup.
-- [Production Deployment](./docs/deployment.md) — `coldpath serve`, `COLDPATH_API_KEY`, CORS, CI manifest uploads, and custom transports.
+- [Production Deployment](./docs/deployment.md) — `ramal serve`, `RAMAL_API_KEY`, CORS, CI manifest uploads, and custom transports.
 - [API, CLI & Schema Reference](./docs/reference.md) — Every subpath export, CLI flag, HTTP endpoint, and payload schema.
 - [Glossary](./GLOSSARY.md) · [Architecture Decisions](./docs/adr/0002-embedded-sqlite-collector-and-zero-dep-viewer.md) · [Contributing](./CONTRIBUTING.md)
 

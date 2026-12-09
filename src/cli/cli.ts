@@ -57,11 +57,11 @@ const LOOPBACK_IPV4_PATTERN =
   /^127\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
 
 const HELP_TEXT = [
-  'Usage: coldpath <command> [options]',
+  'Usage: ramal <command> [options]',
   '',
   'Commands:',
-  `  coldpath dev     Start local Collector (${DEFAULT_HOST}:${String(DEFAULT_PORT)}), permissive CORS, auto-load & watch Manifest`,
-  `  coldpath serve   Start self-hosted Collector (${DEFAULT_HOST}:${String(DEFAULT_PORT)}), COLDPATH_API_KEY auth, explicit CORS`,
+  `  ramal dev     Start local Collector (${DEFAULT_HOST}:${String(DEFAULT_PORT)}), permissive CORS, auto-load & watch Manifest`,
+  `  ramal serve   Start self-hosted Collector (${DEFAULT_HOST}:${String(DEFAULT_PORT)}), RAMAL_API_KEY auth, explicit CORS`,
   '',
   'Shared options:',
   `  --port <number>       TCP port to bind (default: ${String(DEFAULT_PORT)})`,
@@ -75,10 +75,10 @@ const HELP_TEXT = [
   '',
   'serve options:',
   '  --cors-origin <url>   Allowed CORS origin (repeatable, or "*" for any origin)',
-  '  --require-flush-auth  Require Bearer COLDPATH_API_KEY on POST /api/flushes',
+  '  --require-flush-auth  Require Bearer RAMAL_API_KEY on POST /api/flushes',
   '',
   'Environment (serve):',
-  '  COLDPATH_API_KEY      Bearer secret protecting /api/manifests, /api/report, and /api/files',
+  '  RAMAL_API_KEY      Bearer secret protecting /api/manifests, /api/report, and /api/files',
 ].join('\n');
 
 function isLoopbackHost(host: string): boolean {
@@ -174,7 +174,7 @@ function normalizeCorsOrigins(
 }
 
 /**
- * Parses `coldpath` CLI arguments and environment variables into a validated,
+ * Parses `ramal` CLI arguments and environment variables into a validated,
  * normalized command ready for `startCli`. Never throws.
  */
 export function parseCliArgs(
@@ -192,7 +192,7 @@ export function parseCliArgs(
   if (firstArg === undefined) {
     return {
       ok: false,
-      message: 'Missing command. Run "coldpath --help" for usage.',
+      message: 'Missing command. Run "ramal --help" for usage.',
     };
   }
 
@@ -327,11 +327,11 @@ export function parseCliArgs(
     return corsResult;
   }
 
-  const rawApiKey = env['COLDPATH_API_KEY'];
+  const rawApiKey = env['RAMAL_API_KEY'];
   if (rawApiKey !== undefined && rawApiKey.trim().length === 0) {
     return {
       ok: false,
-      message: 'COLDPATH_API_KEY must be a non-empty string when set',
+      message: 'RAMAL_API_KEY must be a non-empty string when set',
     };
   }
   const apiKey = rawApiKey;
@@ -339,7 +339,7 @@ export function parseCliArgs(
   if (requireFlushAuth && apiKey === undefined) {
     return {
       ok: false,
-      message: '--require-flush-auth requires COLDPATH_API_KEY to be set',
+      message: '--require-flush-auth requires RAMAL_API_KEY to be set',
     };
   }
 
@@ -422,11 +422,11 @@ export async function startCli(
             : {}),
           onIngest: (result) => {
             stdout(
-              `[coldpath] Loaded manifest buildId=${result.buildId} (${String(result.probeCount)} probes)`,
+              `[ramal] Loaded manifest buildId=${result.buildId} (${String(result.probeCount)} probes)`,
             );
           },
           onError: (message) => {
-            stderr(`[coldpath] ${message}`);
+            stderr(`[ramal] ${message}`);
           },
         },
       );
@@ -442,19 +442,19 @@ export async function startCli(
     }
   }
 
-  stdout(`[coldpath] Collector (${mode}) listening at ${collector.url}`);
+  stdout(`[ramal] Collector (${mode}) listening at ${collector.url}`);
   if (manifestPath !== undefined) {
-    stdout(`[coldpath] Watching manifest at ${manifestPath}`);
+    stdout(`[ramal] Watching manifest at ${manifestPath}`);
   }
   if (warnUnauthenticatedPublic) {
     const boundHost = collectorOptions.host ?? DEFAULT_HOST;
     if (mode === 'dev') {
       stderr(
-        `[coldpath] WARNING: Collector (dev) is bound to non-loopback host "${boundHost}" without authentication (coldpath dev does not apply COLDPATH_API_KEY). Bind to 127.0.0.1 or use coldpath serve with COLDPATH_API_KEY.`,
+        `[ramal] WARNING: Collector (dev) is bound to non-loopback host "${boundHost}" without authentication (ramal dev does not apply RAMAL_API_KEY). Bind to 127.0.0.1 or use ramal serve with RAMAL_API_KEY.`,
       );
     } else {
       stderr(
-        `[coldpath] WARNING: Collector is bound to non-loopback host "${boundHost}" without COLDPATH_API_KEY. Set COLDPATH_API_KEY to protect /api/manifests, /api/report, and /api/files.`,
+        `[ramal] WARNING: Collector is bound to non-loopback host "${boundHost}" without RAMAL_API_KEY. Set RAMAL_API_KEY to protect /api/manifests, /api/report, and /api/files.`,
       );
     }
   }

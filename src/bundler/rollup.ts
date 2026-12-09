@@ -1,6 +1,6 @@
-import { coldpathUnplugin } from './plugin.ts';
+import { ramalUnplugin } from './plugin.ts';
 
-export type { ColdpathPluginOptions, FilterPattern } from './build-session.ts';
+export type { RamalPluginOptions, FilterPattern } from './build-session.ts';
 
-/** Rollup plugin for `coldpath` branch instrumentation and Manifest emission. */
-export const coldpath = coldpathUnplugin.rollup;
+/** Rollup plugin for `ramal` branch instrumentation and Manifest emission. */
+export const ramal = ramalUnplugin.rollup;

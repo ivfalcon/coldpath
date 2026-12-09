@@ -79,8 +79,8 @@ export interface InstrumentOptions {
   /** First `probeId` to assign. Defaults to `0`; must be a non-negative safe integer. */
   readonly startProbeId?: number;
   /**
-   * Module specifier for the injected `import { __cp }` statement.
-   * Defaults to `'coldpath/runtime'`. Pass `false` to omit the import.
+   * Module specifier for the injected `import { __rml }` statement.
+   * Defaults to `'ramal/runtime'`. Pass `false` to omit the import.
    */
   readonly runtimeImport?: string | false;
 }
@@ -143,7 +143,7 @@ interface WalkContext {
   readonly scopeStack: string[];
 }
 
-const DEFAULT_RUNTIME_IMPORT = 'coldpath/runtime';
+const DEFAULT_RUNTIME_IMPORT = 'ramal/runtime';
 const LF_CHAR_CODE = 10;
 const LOGICAL_BRANCH_KIND = {
   '&&': 'logical-and',
@@ -594,7 +594,7 @@ function applyBranchPatch(
   site: BranchSite,
   probeId: number,
 ): void {
-  const probeCall = `__cp(${String(probeId)})`;
+  const probeCall = `__rml(${String(probeId)})`;
   switch (site.patch) {
     case 'insert-statement':
       magicString.appendLeft(site.patchOffset, ` ${probeCall}; `);
@@ -645,7 +645,7 @@ function applyPatches(
   }
 
   if (runtimeImport !== false) {
-    const importDeclaration = `import { __cp } from ${JSON.stringify(runtimeImport)};`;
+    const importDeclaration = `import { __rml } from ${JSON.stringify(runtimeImport)};`;
     if (runtimeImportOffset === 0) {
       magicString.prepend(`${importDeclaration}\n`);
     } else {
@@ -687,7 +687,7 @@ function validateOptions(
 
 /**
  * Instruments control-flow branches in JavaScript, TypeScript, or JSX source
- * with `__cp(probeId)` calls and generates a v3 source map.
+ * with `__rml(probeId)` calls and generates a v3 source map.
  *
  * Returns `{ ok: false, reason: 'parse-error', errors }` on invalid syntax,
  * returns the original source untouched when no branches are present, and
